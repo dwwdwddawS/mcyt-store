@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCYT.store — Магазин мерча</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Шапка сайта -->
+    <header class="header">
+      <div class="header-top">
+        <div class="logo" onclick="switchTab('catalog')">
+          <span class="logo-icon"></span>
+          <span class="logo-text" id="store-name">MCYT.store</span>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="switchTab('favorites')" title="Избранное">
+            💚<span class="badge" id="fav-badge">0</span>
+          </button>
+          <button class="icon-btn" onclick="switchTab('cart')" title="Корзина">
+            🛍️<span class="badge" id="cart-badge">0</span>
+          </button>
+          <button class="icon-btn menu-btn" id="menu-toggle" title="Меню">☰</button>
+        </div>
+      </div>
+
+      <!-- Выпадающее меню (Поддержка, Инструкция, ТГК) -->
+      <div class="dropdown-menu hidden" id="dropdown-menu">
+        <a href="#" id="link-tg" target="_blank" class="menu-item">📢 Telegram-канал магазина</a>
+        <button class="menu-item" onclick="openInstruction()">📖 Инструкция по заказу</button>
+        <a href="#" id="link-support" target="_blank" class="menu-item">💬 Чат с поддержкой</a>
+      </div>
+    </header>
+
+    <!-- ВКЛАДКА 1: КАТАЛОГ -->
+    <main id="tab-catalog" class="tab-content active">
+      <!-- Приветственный баннер -->
+      <section class="hero-banner">
+        <h1>MCYT.store </h1>
+        <p>Авторский мерч по любимым фандомам — брелоки, значки и маленькие радости.</p>
+        <a href="#catalog-section" class="btn btn-primary">Смотреть каталог</a>
+      </section>
+
+      <!-- Горизонтальные быстрые категории -->
+      <section class="quick-categories" id="quick-categories">
+        <button class="chip active" data-category="all"> 📦Весь мерч</button>
+        <button class="chip" data-category="Брелок">🔑 Брелоки</button>
+        <button class="chip" data-category="Значок">📌 Значки</button>
+      </section>
+
+      <!-- Инфо-плашка -->
+      <div class="info-card">
+        <strong>Как работает предзаказ и доставка</strong>
+        <p>Добавьте товары в корзину и укажите свой @username в Telegram. Мы свяжемся с вами в личных сообщениях для уточнения деталей.</p>
+      </div>
+
+      <!-- Блок поиска и фильтров -->
+      <section class="filters-box" id="catalog-section">
+        <div class="search-row">
+          <input type="text" id="search-input" placeholder="Название, автор или фандом...">
+          <button class="btn btn-primary" id="search-btn">Найти</button>
+        </div>
+
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label>АВТОР</label>
+            <select id="filter-author">
+              <option value="all">Все авторы</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>ФАНДОМ</label>
+            <select id="filter-fandom">
+              <option value="all">Все фандомы</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>КАТЕГОРИЯ</label>
+            <select id="filter-category">
+              <option value="all">Все категории</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>МАТЕРИАЛ</label>
+            <select id="filter-material">
+              <option value="all">Все материалы</option>
+            </select>
+          </div>
+          <div class="filter-group full-width">
+            <label>СОРТИРОВКА ПО ЦЕНЕ</label>
+            <select id="sort-price">
+              <option value="default">По умолчанию</option>
+              <option value="asc">Сначала дешевле</option>
+              <option value="desc">Сначала дороже</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-reset" id="reset-filters">Сбросить фильтры</button>
+      </section>
+
+      <!-- Заголовок каталога со счетчиком -->
+      <div class="section-header">
+        <h2>Каталог <span class="count-pill" id="products-count">0</span></h2>
+        <button class="link-btn" onclick="switchTab('authors')">Все авторы →</button>
+      </div>
+
+      <!-- Сетка карточек товаров -->
+      <div class="products-grid" id="products-grid"></div>
+    </main>
+
+    <!-- ВКЛАДКА 2: АВТОРЫ -->
+    <main id="tab-authors" class="tab-content">
+      <div class="section-header">
+        <h2>Наши авторы </h2>
+      </div>
+      <div class="authors-list" id="authors-list"></div>
+    </main>
+
+    <!-- ВКЛАДКА 3: ИЗБРАННОЕ -->
+    <main id="tab-favorites" class="tab-content">
+      <div class="section-header">
+        <h2>Избранное 💚</h2>
+      </div>
+      <div class="products-grid" id="favorites-grid"></div>
+    </main>
+
+    <!-- ВКЛАДКА 4: КОРЗИНА -->
+    <main id="tab-cart" class="tab-content">
+      <div class="section-header">
+        <h2>Корзина 🛍️</h2>
+      </div>
+
+      <div id="cart-items-container"></div>
+
+      <!-- Форма оформления заказа -->
+      <div class="checkout-box hidden" id="checkout-box">
+        <div class="total-row">
+          <span>Итого к оплате:</span>
+          <strong id="cart-total">0 ₽</strong>
+        </div>
+        <div class="form-group">
+          <label for="tg-username">Ваш Telegram (@username) *</label>
+          <input type="text" id="tg-username" placeholder="@username" required>
+        </div>
+        <div class="form-group">
+          <label for="order-comment">Комментарий (необязательно)</label>
+          <input type="text" id="order-comment" placeholder="Например: удобное время для связи">
+        </div>
+        <button class="btn btn-primary btn-full" id="submit-order-btn">Отправить заявку</button>
+      </div>
+    </main>
+
+    <!-- Нижняя панель навигации (Mobile First) -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="catalog" onclick="switchTab('catalog')">
+        <span class="nav-icon">🗂️</span>
+        <span>Каталог</span>
+      </button>
+      <button class="nav-item" data-tab="authors" onclick="switchTab('authors')">
+        <span class="nav-icon">🎨</span>
+        <span>Авторы</span>
+      </button>
+      <button class="nav-item" data-tab="favorites" onclick="switchTab('favorites')">
+        <span class="nav-icon">💚</span>
+        <span>Избранное <b id="nav-fav-count"></b></span>
+      </button>
+      <button class="nav-item" data-tab="cart" onclick="switchTab('cart')">
+        <span class="nav-icon">🛍️</span>
+        <span>Корзина <b id="nav-cart-count"></b></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Модальное окно товара -->
+  <div class="modal hidden" id="product-modal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('product-modal')">✕</button>
+      <div id="product-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно инструкции -->
+  <div class="modal hidden" id="instruction-modal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('instruction-modal')">✕</button>
+      <h3>Инструкция по заказу </h3>
+      <p id="instruction-text" class="modal-text"></p>
+      <button class="btn btn-primary btn-full" onclick="closeModal('instruction-modal')">Понятно</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
