@@ -1,5 +1,5 @@
-const TG_BOT_TOKEN = "ВСТАВЬТЕ_ТОКЕН_БОТА";
-const TG_CHAT_ID = "ВСТАВЬТЕ_CHAT_ID";
+const TG_BOT_TOKEN = "9039429467:AAHMsE_Vg_5eIemda1OjkaFgMC5MMENeYxs";
+const TG_CHAT_ID = "7813898392";
 
 let cart = JSON.parse(localStorage.getItem("mcyt_cart")) || [];
 let favorites = JSON.parse(localStorage.getItem("mcyt_favs")) || [];
@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", function () {
   initFilters();
   renderProducts(products, "products-grid");
   renderAuthors();
+  renderFaq();
   renderFavorites();
   renderCart();
   updateBadges();
@@ -358,7 +359,7 @@ cart = [];
 saveCart();
 return;
 }
-const apiUrl = "telegram.org" + TG_BOT_TOKEN + "/sendMessage";
+const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
 try {
 const res = await fetch(apiUrl, {
 method: "POST",
@@ -382,4 +383,34 @@ alert("Ошибка при отправке. Проверьте настройк
 } catch (err) {
 alert("Ошибка сети. Попробуйте еще раз.");
 }
+}
+function renderFaq() {
+  const container = document.getElementById("faq-list");
+  if (!container || typeof faqList === "undefined") return;
+
+  container.innerHTML = faqList.map(function (item, idx) {
+    return (
+      '<div class="faq-item" id="faq-' + idx + '">' +
+        '<button class="faq-question" onclick="toggleFaq(' + idx + ')">' +
+          '<span>' + item.question + '</span>' +
+          '<span class="faq-arrow">▼</span>' +
+        '</button>' +
+        '<div class="faq-answer">' + item.answer + '</div>' +
+      '</div>'
+    );
+  }).join("");
+}
+
+function toggleFaq(idx) {
+  const el = document.getElementById("faq-" + idx);
+  if (el) el.classList.toggle("open");
+}
+
+function goToFaq() {
+  document.getElementById("dropdown-menu").classList.add("hidden");
+  switchTab("catalog");
+  setTimeout(function () {
+    const section = document.getElementById("faq-section");
+    if (section) section.scrollIntoView({ behavior: "smooth" });
+  }, 100);
 }

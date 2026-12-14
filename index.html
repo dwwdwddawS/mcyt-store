@@ -26,12 +26,11 @@
         </div>
       </div>
 
-      <!-- Выпадающее меню (Поддержка, Инструкция, ТГК) -->
-      <div class="dropdown-menu hidden" id="dropdown-menu">
+    <div class="dropdown-menu hidden" id="dropdown-menu">
         <a href="#" id="link-tg" target="_blank" class="menu-item">📢 Telegram-канал магазина</a>
-        <button class="menu-item" onclick="openInstruction()">📖 Инструкция по заказу</button>
+        <a href="#faq-section" onclick="goToFaq()" class="menu-item">📖 Полезная информация и FAQ</a>
         <a href="#" id="link-support" target="_blank" class="menu-item">💬 Чат с поддержкой</a>
-      </div>
+    </div>
     </header>
 
     <!-- ВКЛАДКА 1: КАТАЛОГ -->
@@ -108,6 +107,13 @@
 
       <!-- Сетка карточек товаров -->
       <div class="products-grid" id="products-grid"></div>
+      <!-- Полезная информация (FAQ) -->
+      <section class="faq-section" id="faq-section">
+        <div class="section-header" style="margin-top: 26px;">
+          <h2>Полезная информация 📖</h2>
+        </div>
+        <div class="faq-list" id="faq-list"></div>
+      </section>
     </main>
 
     <!-- ВКЛАДКА 2: АВТОРЫ -->
