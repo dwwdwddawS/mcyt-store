@@ -74,7 +74,7 @@ function renderProducts(list, containerId) {
   }
 
   if (list.length === 0) {
-    grid.innerHTML = '<div class="empty-state">Ничего не найдено ✦ Попробуйте изменить фильтры</div>';
+    grid.innerHTML = '<div class="empty-state">Ничего не найдено. Попробуйте изменить фильтры</div>';
     return;
   }
 
@@ -231,6 +231,18 @@ function renderFavorites() {
   renderProducts(favProducts, "favorites-grid");
 }
 
+let toastTimer;
+function showToast(text, isError) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = text;
+  toast.className = isError ? "toast error" : "toast";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    toast.classList.add("hidden");
+  }, 2800);
+}
+
 function addToCart(id) {
   const existing = cart.find(function (item) { return item.id === id; });
   if (existing) {
@@ -239,7 +251,7 @@ function addToCart(id) {
     cart.push({ id: id, count: 1 });
   }
   saveCart();
-  alert("Товар добавлен в корзину ✦");
+  showToast("Товар добавлен в корзину");
 }
 
 function changeQty(id, delta) {
@@ -447,7 +459,7 @@ async function sendOrder() {
 let username = document.getElementById("tg-username").value.trim();
 const comment = document.getElementById("order-comment").value.trim();
 if (!username) {
-alert("Пожалуйста, укажите ваш @username в Telegram!");
+showToast("Укажите ваш @username в Telegram!", true);
 return;
 }
 if (username.charAt(0) !== "@") {
@@ -480,16 +492,16 @@ parse_mode: "HTML"
 })
 });
 if (res.ok) {
-alert("Заявка успешно отправлена! Скоро мы напишем вам в Telegram ✦");
+showToast("Заявка отправлена! Скоро напишем в Telegram ");
 cart = [];
 document.getElementById("tg-username").value = "";
 document.getElementById("order-comment").value = "";
 saveCart();
 switchTab("catalog");
 } else {
-alert("Ошибка при отправке. Проверьте настройки бота или напишите в поддержку.");
+showToast("Ошибка при отправке. Напишите в поддержку.", true);
 }
 } catch (err) {
-alert("Ошибка сети. Попробуйте еще раз.");
+showToast("Ошибка сети. Попробуйте еще раз.");
 }
 }
