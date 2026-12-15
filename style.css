@@ -579,7 +579,7 @@ body {
   background-color: #151b23;
   border-top: 1px solid #222a35;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 6px 0;
   z-index: 50;
 }
@@ -923,4 +923,128 @@ css
     transparent 100%
   );
   animation: holoShimmer 1.3s ease-out forwards;
+}
+/* === ПРОФИЛЬ, АВТОРИЗАЦИЯ И ЗАКАЗЫ === */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+  background-color: #0e1217;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid #222a35;
+}
+
+.auth-tab-btn {
+  background: none;
+  border: none;
+  color: #9ca3af;
+  padding: 8px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.auth-tab-btn.active {
+  background-color: #22c55e;
+  color: #051b0c;
+}
+
+.profile-card {
+  background-color: #151b23;
+  border: 1px solid #1f5133;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-email {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.profile-tg {
+  font-size: 13px;
+  color: #22c55e;
+  margin-top: 2px;
+}
+
+.order-card {
+  background-color: #151b23;
+  border: 1px solid #222a35;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.order-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #222a35;
+}
+
+.order-date {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+.order-status {
+  background-color: #132a1c;
+  color: #4ade80;
+  border: 1px solid #1f5133;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.order-items-list {
+  font-size: 13px;
+  color: #e5e7eb;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.order-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.admin-controls {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #2a3441;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-row {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-row select,
+.admin-row input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #2a3441;
+  background-color: #0e1217;
+  color: #f3f4f6;
+  font-size: 13px;
 }

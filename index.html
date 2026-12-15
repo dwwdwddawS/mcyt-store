@@ -4,7 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MCYT.store — Магазин мерча</title>
-<link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=4">
+     <script>
+    (function() {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/' + 'supabase-js@2';
+      document.head.appendChild(s);
+    })();
+  </script>
 </head>
 <body>
   <div class="app-container">
@@ -12,50 +19,48 @@
     <header class="header">
       <div class="header-top">
         <div class="logo" onclick="switchTab('catalog')">
-          <span class="logo-icon"></span>
+          <span class="logo-icon">✦</span>
           <span class="logo-text" id="store-name">MCYT.store</span>
         </div>
         <div class="header-actions">
           <button class="icon-btn" onclick="switchTab('favorites')" title="Избранное">
-            💚<span class="badge" id="fav-badge">0</span>
+            💚 <span class="badge" id="fav-badge">0</span>
           </button>
           <button class="icon-btn" onclick="switchTab('cart')" title="Корзина">
-            🛍️<span class="badge" id="cart-badge">0</span>
+            🛍️ <span class="badge" id="cart-badge">0</span>
           </button>
           <button class="icon-btn menu-btn" onclick="toggleMenu()" title="Меню">☰</button>
         </div>
       </div>
 
-    <div class="dropdown-menu hidden" id="dropdown-menu">
+      <!-- Выпадающее меню -->
+      <div class="dropdown-menu hidden" id="dropdown-menu">
         <a href="#" id="link-tg" target="_blank" class="menu-item">📢 Telegram-канал магазина</a>
         <a href="javascript:void(0)" onclick="goToFaq()" class="menu-item">📖 Полезная информация и FAQ</a>
         <a href="#" id="link-support" target="_blank" class="menu-item">💬 Чат с поддержкой</a>
-    </div>
+        <button class="menu-item" onclick="switchTab('profile'); toggleMenu();">👤 Личный кабинет / Вход</button>
+      </div>
     </header>
 
     <!-- ВКЛАДКА 1: КАТАЛОГ -->
     <main id="tab-catalog" class="tab-content active">
-      <!-- Приветственный баннер -->
       <section class="hero-banner">
-        <h1>MCYT.store </h1>
+        <h1>MCYT.store ✦</h1>
         <p>Авторский мерч по любимым фандомам — брелоки, значки и маленькие радости.</p>
         <a href="#catalog-section" class="btn btn-primary">Смотреть каталог</a>
       </section>
 
-      <!-- Горизонтальные быстрые категории -->
       <section class="quick-categories" id="quick-categories">
-        <button class="chip active" data-category="all"> 📦Весь мерч</button>
+        <button class="chip active" data-category="all">✨ Весь мерч</button>
         <button class="chip" data-category="Брелок">🔑 Брелоки</button>
         <button class="chip" data-category="Значок">📌 Значки</button>
       </section>
 
-      <!-- Инфо-плашка -->
       <div class="info-card">
         <strong>Как работает предзаказ и доставка</strong>
-        <p>Добавьте товары в корзину и укажите свой @username в Telegram. Мы свяжемся с вами в личных сообщениях для уточнения деталей.</p>
+        <p>Войдите в профиль, добавьте товары в корзину и отправьте заявку. Отслеживать статус заказа можно прямо в личном кабинете.</p>
       </div>
 
-      <!-- Блок поиска и фильтров -->
       <section class="filters-box" id="catalog-section">
         <div class="search-row">
           <input type="text" id="search-input" placeholder="Название, автор или фандом...">
@@ -99,14 +104,13 @@
         <button class="btn-reset" id="reset-filters">Сбросить фильтры</button>
       </section>
 
-      <!-- Заголовок каталога со счетчиком -->
       <div class="section-header">
         <h2>Каталог <span class="count-pill" id="products-count">0</span></h2>
         <button class="link-btn" onclick="switchTab('authors')">Все авторы →</button>
       </div>
 
-      <!-- Сетка карточек товаров -->
       <div class="products-grid" id="products-grid"></div>
+
       <!-- Полезная информация (FAQ) -->
       <section class="faq-section" id="faq-section">
         <div class="section-header" style="margin-top: 26px;">
@@ -119,7 +123,7 @@
     <!-- ВКЛАДКА 2: АВТОРЫ -->
     <main id="tab-authors" class="tab-content">
       <div class="section-header">
-        <h2>Наши авторы </h2>
+        <h2>Наши авторы 🎨</h2>
       </div>
       <div class="authors-list" id="authors-list"></div>
     </main>
@@ -140,25 +144,77 @@
 
       <div id="cart-items-container"></div>
 
-      <!-- Форма оформления заказа -->
       <div class="checkout-box hidden" id="checkout-box">
         <div class="total-row">
           <span>Итого к оплате:</span>
           <strong id="cart-total">0 ₽</strong>
         </div>
+
+        <div id="auth-cart-hint" class="info-card" style="margin-bottom: 12px;">
+          <strong>Совет:</strong> Войдите в <a href="javascript:void(0)" onclick="switchTab('profile')" style="color: #22c55e;">Профиль</a>, чтобы отслеживать статус заказа и трек-номер в личном кабинете!
+        </div>
+
         <div class="form-group">
           <label for="tg-username">Ваш Telegram (@username) *</label>
           <input type="text" id="tg-username" placeholder="@username" required>
         </div>
         <div class="form-group">
-          <label for="order-comment">Комментарий (необязательно)</label>
-          <input type="text" id="order-comment" placeholder="Например: удобное время для связи">
+          <label for="order-comment">Комментарий / Доставка (СДЭК, Ozon)</label>
+          <input type="text" id="order-comment" placeholder="Например: Ozon, город Москва">
         </div>
         <button class="btn btn-primary btn-full" id="submit-order-btn">Отправить заявку</button>
       </div>
     </main>
 
-    <!-- Нижняя панель навигации (Mobile First) -->
+    <!-- ВКЛАДКА 5: ПРОФИЛЬ / ВХОД / АДМИНКА -->
+    <main id="tab-profile" class="tab-content">
+      <div class="section-header">
+        <h2>Профиль 👤</h2>
+      </div>
+
+      <!-- Блок для неавторизованных (Вход / Регистрация) -->
+      <div id="auth-section" class="checkout-box" style="margin-top: 0;">
+        <div class="auth-tabs">
+          <button class="auth-tab-btn active" id="btn-mode-login" onclick="setAuthMode('login')">Вход</button>
+          <button class="auth-tab-btn" id="btn-mode-register" onclick="setAuthMode('register')">Регистрация</button>
+        </div>
+
+        <div class="form-group">
+          <label for="auth-email">Электронная почта (Email)</label>
+          <input type="email" id="auth-email" placeholder="example@mail.ru">
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Пароль (минимум 6 символов)</label>
+          <input type="password" id="auth-password" placeholder="••••••">
+        </div>
+        <div class="form-group hidden" id="auth-tg-group">
+          <label for="auth-tg">Ваш Telegram (@username)</label>
+          <input type="text" id="auth-tg" placeholder="@username">
+        </div>
+
+        <button class="btn btn-primary btn-full" id="auth-submit-btn" onclick="handleAuthSubmit()">Войти в аккаунт</button>
+      </div>
+
+      <!-- Блок для авторизованных -->
+      <div id="user-dashboard" class="hidden">
+        <div class="profile-card">
+          <div>
+            <div class="profile-email" id="profile-email">user@mail.ru</div>
+            <div class="profile-tg" id="profile-tg">@username</div>
+          </div>
+          <button class="btn btn-outline" style="padding: 6px 14px; font-size: 12px;" onclick="logoutUser()">Выйти</button>
+        </div>
+
+        <div class="section-header" style="margin-top: 20px;">
+          <h3 id="orders-section-title" style="font-size: 18px; color: #fff;">Мои заказы 📦</h3>
+          <button class="link-btn" onclick="loadOrders()">↻ Обновить</button>
+        </div>
+
+        <div id="orders-list-container"></div>
+      </div>
+    </main>
+
+    <!-- Нижняя панель навигации (5 кнопок) -->
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="catalog" onclick="switchTab('catalog')">
         <span class="nav-icon">🗂️</span>
@@ -176,6 +232,10 @@
         <span class="nav-icon">🛍️</span>
         <span>Корзина <b id="nav-cart-count"></b></span>
       </button>
+      <button class="nav-item" data-tab="profile" onclick="switchTab('profile')">
+        <span class="nav-icon">👤</span>
+        <span id="nav-profile-label">Профиль</span>
+      </button>
     </nav>
   </div>
 
@@ -187,21 +247,10 @@
     </div>
   </div>
 
-  <!-- Модальное окно инструкции -->
-  <div class="modal hidden" id="instruction-modal">
-    <div class="modal-content">
-      <button class="modal-close" onclick="closeModal('instruction-modal')">✕</button>
-      <h3>Инструкция по заказу </h3>
-      <p id="instruction-text" class="modal-text"></p>
-      <button class="btn btn-primary btn-full" onclick="closeModal('instruction-modal')">Понятно</button>
-    </div>
-  </div>
+  <div id="toast" class="toast hidden"></div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
-  <div id="toast" class="toast hidden">
-  <script src="data.js?v=2"></script>
-  <script src="app.js?v=2"></script>  
-  </div>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+
 </body>
 </html>
