@@ -2,8 +2,8 @@
 const TG_BOT_TOKEN = "8030420467:AAHMsE_Vg_5eTenda10JkaFgMC5MMENeYxc";
 const TG_CHAT_ID = "7813898392";
 
-const SUPABASE_URL = "https://" + "momorpbzfcatsaxomcuk.supabase.co";
-const SUPABASE_KEY = "sb_publishable_PqcetX7NjM_M2i8oTToXWg_LWOXC_Od";
+const SUPABASE_URL = "https://" + "momorpbzfcafsaxomcuk.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1vbW9ycGJ6ZmNhZnNheG9tY3VrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTYwNTIsImV4cCI6MjExMjg5MjA1Mn0.W18S02KNfMxtmYf7wpKLSnkvqDCaCOBb4J1CqIooOk4";
 const ADMIN_EMAIL = "kaganoyoisoma@gmail.com";
 
 let sbClient = null;
@@ -181,13 +181,14 @@ async function loadOrders() {
 
   container.innerHTML = "";
 
-  if (res.error) {
+    if (res.error) {
     const errEl = document.createElement("div");
     errEl.className = "empty-state";
-    errEl.textContent = "Не удалось загрузить заказы";
+    errEl.textContent = "Ошибка базы: " + res.error.message;
     container.appendChild(errEl);
     return;
   }
+
 
   const orders = res.data;
   if (!orders || orders.length === 0) {
