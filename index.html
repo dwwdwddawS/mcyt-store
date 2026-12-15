@@ -5,13 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MCYT.store — Магазин мерча</title>
   <link rel="stylesheet" href="style.css?v=4">
-     <script>
-    (function() {
-      var s = document.createElement('script');
-      s.src = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/' + 'supabase-js@2';
-      document.head.appendChild(s);
-    })();
-  </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="app-container">
@@ -19,7 +13,7 @@
     <header class="header">
       <div class="header-top">
         <div class="logo" onclick="switchTab('catalog')">
-          <span class="logo-icon">✦</span>
+          <span class="logo-icon"></span>
           <span class="logo-text" id="store-name">MCYT.store</span>
         </div>
         <div class="header-actions">
@@ -45,7 +39,7 @@
     <!-- ВКЛАДКА 1: КАТАЛОГ -->
     <main id="tab-catalog" class="tab-content active">
       <section class="hero-banner">
-        <h1>MCYT.store ✦</h1>
+        <h1>MCYT.store </h1>
         <p>Авторский мерч по любимым фандомам — брелоки, значки и маленькие радости.</p>
         <a href="#catalog-section" class="btn btn-primary">Смотреть каталог</a>
       </section>
@@ -172,7 +166,6 @@
         <h2>Профиль 👤</h2>
       </div>
 
-      <!-- Блок для неавторизованных (Вход / Регистрация) -->
       <div id="auth-section" class="checkout-box" style="margin-top: 0;">
         <div class="auth-tabs">
           <button class="auth-tab-btn active" id="btn-mode-login" onclick="setAuthMode('login')">Вход</button>
@@ -195,7 +188,6 @@
         <button class="btn btn-primary btn-full" id="auth-submit-btn" onclick="handleAuthSubmit()">Войти в аккаунт</button>
       </div>
 
-      <!-- Блок для авторизованных -->
       <div id="user-dashboard" class="hidden">
         <div class="profile-card">
           <div>
@@ -214,7 +206,7 @@
       </div>
     </main>
 
-    <!-- Нижняя панель навигации (5 кнопок) -->
+    <!-- Нижняя панель навигации -->
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="catalog" onclick="switchTab('catalog')">
         <span class="nav-icon">🗂️</span>
@@ -251,6 +243,5 @@
 
   <script src="data.js?v=4"></script>
   <script src="app.js?v=4"></script>
-
 </body>
 </html>

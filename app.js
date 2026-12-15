@@ -1,5 +1,5 @@
 // === НАСТРОЙКИ TELEGRAM И SUPABASE ===
-const TG_BOT_TOKEN = "8030420467:AAHMsE_Vg_5eTenda10JkaFgMC5MMENeYxc";
+const TG_BOT_TOKEN = "9039429467:AAHMsE_Vg_5eIemda1OjkaFgMC5MMENeYxs";
 const TG_CHAT_ID = "7813898392";
 
 const SUPABASE_URL = "https://" + "momorpbzfcafsaxomcuk.supabase.co";
@@ -17,8 +17,8 @@ function getSupabase() {
 let currentUser = null;
 let authMode = "login";
 
-let cart = JSON.parse(localStorage.getItem("mcyt_cart")) || [];
-let favorites = JSON.parse(localStorage.getItem("mcyt_favs")) || [];
+let cart = JSON.parse(localStorage.getItem("mcyt_cart")) || new Array();
+let favorites = JSON.parse(localStorage.getItem("mcyt_favs")) || new Array();
 
 document.addEventListener("DOMContentLoaded", function () {
   initConfig();
@@ -50,7 +50,6 @@ function checkUrlItem() {
   }
 }
 
-// === АВТОРИЗАЦИЯ И ПРОФИЛЬ ===
 async function initAuth() {
   const client = getSupabase();
   if (!client) return;
@@ -104,7 +103,7 @@ async function handleAuthSubmit() {
     }
 
     currentUser = res.data.user;
-    showToast("Аккаунт успешно создан ✦");
+    showToast("Аккаунт успешно создан ");
     updateProfileUI();
   } else {
     const res = await client.auth.signInWithPassword({
@@ -118,7 +117,7 @@ async function handleAuthSubmit() {
     }
 
     currentUser = res.data.user;
-    showToast("Вы вошли в аккаунт ✦");
+    showToast("Вы вошли в аккаунт ");
     updateProfileUI();
   }
 }
@@ -181,14 +180,13 @@ async function loadOrders() {
 
   container.innerHTML = "";
 
-    if (res.error) {
+  if (res.error) {
     const errEl = document.createElement("div");
     errEl.className = "empty-state";
     errEl.textContent = "Ошибка базы: " + res.error.message;
     container.appendChild(errEl);
     return;
   }
-
 
   const orders = res.data;
   if (!orders || orders.length === 0) {
@@ -221,7 +219,7 @@ async function loadOrders() {
 
     const itemsDiv = document.createElement("div");
     itemsDiv.className = "order-items-list";
-    const itemsArr = Array.isArray(order.items) ? order.items : [];
+    const itemsArr = Array.isArray(order.items) ? order.items : new Array();
 
     itemsArr.forEach(function (it) {
       const line = document.createElement("div");
@@ -272,7 +270,8 @@ async function loadOrders() {
       row.className = "admin-row";
 
       const statusSelect = document.createElement("select");
-      ["Ожидает подтверждения", "Принято", "Оплачено", "В печати", "Отправлено", "Отменено"].forEach(function (st) {
+      const statuses = new Array("Ожидает подтверждения", "Принято", "Оплачено", "В печати", "Отправлено", "Отменено");
+      statuses.forEach(function (st) {
         const opt = document.createElement("option");
         opt.value = st;
         opt.textContent = st;
@@ -303,7 +302,6 @@ async function loadOrders() {
     container.appendChild(card);
   });
 }
-
 async function updateOrderAdmin(orderId, newStatus, newTrack) {
   const client = getSupabase();
   if (!client) return;
@@ -313,256 +311,315 @@ async function updateOrderAdmin(orderId, newStatus, newTrack) {
     .eq("id", orderId);
 
   if (res.error) {
-showToast("Ошибка обновления заказа", true);
-} else {
-showToast("Статус заказа №" + orderId + " обновлён ✦");
-loadOrders();
+    showToast("Ошибка обновления заказа", true);
+  } else {
+    showToast("Статус заказа №" + orderId + " обновлён ");
+    loadOrders();
+  }
 }
-}
-// === ФИЛЬТРЫ И КАТАЛОГ ===
+
 function initFilters() {
-const authorSelect = document.getElementById("filter-author");
-authors.forEach(function (a) {
-const opt = document.createElement("option");
-opt.value = a.id;
-opt.textContent = a.name;
-authorSelect.appendChild(opt);
-});
-const fandoms = Array.from(new Set(products.map(function (p) { return p.fandom; })));
-const fandomSelect = document.getElementById("filter-fandom");
-fandoms.forEach(function (f) {
-const opt = document.createElement("option");
-opt.value = f;
-opt.textContent = f;
-fandomSelect.appendChild(opt);
-});
-const categories = Array.from(new Set(products.map(function (p) { return p.category; })));
-const catSelect = document.getElementById("filter-category");
-categories.forEach(function (c) {
-const opt = document.createElement("option");
-opt.value = c;
-opt.textContent = c;
-catSelect.appendChild(opt);
-});
-const materials = Array.from(new Set(products.map(function (p) { return p.material; })));
-const matSelect = document.getElementById("filter-material");
-materials.forEach(function (m) {
-const opt = document.createElement("option");
-opt.value = m;
-opt.textContent = m;
-matSelect.appendChild(opt);
-});
+  const authorSelect = document.getElementById("filter-author");
+  authors.forEach(function (a) {
+    const opt = document.createElement("option");
+    opt.value = a.id;
+    opt.textContent = a.name;
+    authorSelect.appendChild(opt);
+  });
+
+  const fandoms = Array.from(new Set(products.map(function (p) { return p.fandom; })));
+  const fandomSelect = document.getElementById("filter-fandom");
+  fandoms.forEach(function (f) {
+    const opt = document.createElement("option");
+    opt.value = f;
+    opt.textContent = f;
+    fandomSelect.appendChild(opt);
+  });
+
+  const categories = Array.from(new Set(products.map(function (p) { return p.category; })));
+  const catSelect = document.getElementById("filter-category");
+  categories.forEach(function (c) {
+    const opt = document.createElement("option");
+    opt.value = c;
+    opt.textContent = c;
+    catSelect.appendChild(opt);
+  });
+
+  const materials = Array.from(new Set(products.map(function (p) { return p.material; })));
+  const matSelect = document.getElementById("filter-material");
+  materials.forEach(function (m) {
+    const opt = document.createElement("option");
+    opt.value = m;
+    opt.textContent = m;
+    matSelect.appendChild(opt);
+  });
 }
+
 function getAuthorName(authorId) {
-const author = authors.find(function (a) { return a.id === authorId; });
-return author ? author.name : "Автор";
+  const author = authors.find(function (a) { return a.id === authorId; });
+  return author ? author.name : "Автор";
 }
+
 function renderProducts(list, containerId) {
-const grid = document.getElementById(containerId);
-if (containerId === "products-grid") {
-document.getElementById("products-count").textContent = list.length;
+  const grid = document.getElementById(containerId);
+  if (containerId === "products-grid") {
+    document.getElementById("products-count").textContent = list.length;
+  }
+
+  grid.innerHTML = "";
+
+  if (list.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "Ничего не найдено . Попробуйте изменить фильтры";
+    grid.appendChild(empty);
+    return;
+  }
+
+  list.forEach(function (item) {
+    const isFav = favorites.indexOf(item.id) !== -1;
+
+    const card = document.createElement("div");
+    card.className = "product-card";
+
+    const topPart = document.createElement("div");
+
+    const imgWrap = document.createElement("div");
+    imgWrap.className = "card-img-wrap";
+    imgWrap.onclick = function () { openProductModal(item.id); };
+
+    const img = document.createElement("img");
+    img.src = item.image;
+    img.alt = item.title;
+    img.onerror = function () {
+      this.src = "https://" + "https://placeholder.com";
+    };
+
+    const tag = document.createElement("span");
+    tag.className = "fandom-tag";
+    tag.textContent = item.fandom;
+
+    const favBtn = document.createElement("button");
+    favBtn.className = isFav ? "fav-btn active" : "fav-btn";
+    favBtn.textContent = isFav ? "💚" : "🤍";
+    favBtn.onclick = function (e) {
+      e.stopPropagation();
+      toggleFavorite(item.id);
+    };
+
+    imgWrap.appendChild(img);
+    imgWrap.appendChild(tag);
+    imgWrap.appendChild(favBtn);
+
+    const authorEl = document.createElement("div");
+    authorEl.className = "card-author";
+    authorEl.textContent = getAuthorName(item.authorId);
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "card-title";
+    titleEl.textContent = item.title;
+    titleEl.onclick = function () { openProductModal(item.id); };
+
+    topPart.appendChild(imgWrap);
+    topPart.appendChild(authorEl);
+    topPart.appendChild(titleEl);
+
+    const bottomPart = document.createElement("div");
+
+    const priceEl = document.createElement("div");
+    priceEl.className = "card-price";
+    priceEl.textContent = item.price + " ₽";
+
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+
+    const addBtn = document.createElement("button");
+    addBtn.className = "btn btn-primary";
+    addBtn.textContent = "В корзину";
+    addBtn.onclick = function () { addToCart(item.id); };
+
+    const infoBtn = document.createElement("button");
+    infoBtn.className = "btn btn-outline";
+    infoBtn.textContent = "Подробнее";
+    infoBtn.onclick = function () { openProductModal(item.id); };
+
+    actions.appendChild(addBtn);
+    actions.appendChild(infoBtn);
+
+    bottomPart.appendChild(priceEl);
+    bottomPart.appendChild(actions);
+
+    card.appendChild(topPart);
+    card.appendChild(bottomPart);
+    grid.appendChild(card);
+  });
 }
-grid.innerHTML = "";
-if (list.length === 0) {
-const empty = document.createElement("div");
-empty.className = "empty-state";
-empty.textContent = "Ничего не найдено ✦ Попробуйте изменить фильтры";
-grid.appendChild(empty);
-return;
-}
-list.forEach(function (item) {
-const isFav = favorites.indexOf(item.id) !== -1;
-const card = document.createElement("div");
-card.className = "product-card";
-const topPart = document.createElement("div");
-const imgWrap = document.createElement("div");
-imgWrap.className = "card-img-wrap";
-imgWrap.onclick = function () { openProductModal(item.id); };
-const img = document.createElement("img");
-img.src = item.image;
-img.alt = item.title;
-img.onerror = function () {
-this.src = "https://" + "placeholder.com";
-};
-const tag = document.createElement("span");
-tag.className = "fandom-tag";
-tag.textContent = item.fandom;
-const favBtn = document.createElement("button");
-favBtn.className = isFav ? "fav-btn active" : "fav-btn";
-favBtn.textContent = isFav ? "💚" : "🤍";
-favBtn.onclick = function (e) {
-e.stopPropagation();
-toggleFavorite(item.id);
-};
-imgWrap.appendChild(img);
-imgWrap.appendChild(tag);
-imgWrap.appendChild(favBtn);
-const authorEl = document.createElement("div");
-authorEl.className = "card-author";
-authorEl.textContent = getAuthorName(item.authorId);
-const titleEl = document.createElement("div");
-titleEl.className = "card-title";
-titleEl.textContent = item.title;
-titleEl.onclick = function () { openProductModal(item.id); };
-topPart.appendChild(imgWrap);
-topPart.appendChild(authorEl);
-topPart.appendChild(titleEl);
-const bottomPart = document.createElement("div");
-const priceEl = document.createElement("div");
-priceEl.className = "card-price";
-priceEl.textContent = item.price + " ₽";
-const actions = document.createElement("div");
-actions.className = "card-actions";
-const addBtn = document.createElement("button");
-addBtn.className = "btn btn-primary";
-addBtn.textContent = "В корзину";
-addBtn.onclick = function () { addToCart(item.id); };
-const infoBtn = document.createElement("button");
-infoBtn.className = "btn btn-outline";
-infoBtn.textContent = "Подробнее";
-infoBtn.onclick = function () { openProductModal(item.id); };
-actions.appendChild(addBtn);
-actions.appendChild(infoBtn);
-bottomPart.appendChild(priceEl);
-bottomPart.appendChild(actions);
-card.appendChild(topPart);
-card.appendChild(bottomPart);
-grid.appendChild(card);
-});
-}
+
 function applyFilters() {
-const search = document.getElementById("search-input").value.toLowerCase().trim();
-const author = document.getElementById("filter-author").value;
-const fandom = document.getElementById("filter-fandom").value;
-const category = document.getElementById("filter-category").value;
-const material = document.getElementById("filter-material").value;
-const sort = document.getElementById("sort-price").value;
-let filtered = products.filter(function (p) {
-const authorName = getAuthorName(p.authorId).toLowerCase();
-const matchSearch = !search ||
-p.title.toLowerCase().indexOf(search) !== -1 ||
-p.fandom.toLowerCase().indexOf(search) !== -1 ||
-authorName.indexOf(search) !== -1;
-const matchAuthor = author === "all" || p.authorId === author;
-const matchFandom = fandom === "all" || p.fandom === fandom;
-const matchCategory = category === "all" || p.category === category;
-const matchMaterial = material === "all" || p.material === material;
-return matchSearch && matchAuthor && matchFandom && matchCategory && matchMaterial;
-});
-if (sort === "asc") filtered.sort(function (a, b) { return a.price - b.price; });
-if (sort === "desc") filtered.sort(function (a, b) { return b.price - a.price; });
-renderProducts(filtered, "products-grid");
+  const search = document.getElementById("search-input").value.toLowerCase().trim();
+  const author = document.getElementById("filter-author").value;
+  const fandom = document.getElementById("filter-fandom").value;
+  const category = document.getElementById("filter-category").value;
+  const material = document.getElementById("filter-material").value;
+  const sort = document.getElementById("sort-price").value;
+
+  let filtered = products.filter(function (p) {
+    const authorName = getAuthorName(p.authorId).toLowerCase();
+    const matchSearch = !search ||
+      p.title.toLowerCase().indexOf(search) !== -1 ||
+      p.fandom.toLowerCase().indexOf(search) !== -1 ||
+      authorName.indexOf(search) !== -1;
+
+    const matchAuthor = author === "all" || p.authorId === author;
+    const matchFandom = fandom === "all" || p.fandom === fandom;
+    const matchCategory = category === "all" || p.category === category;
+    const matchMaterial = material === "all" || p.material === material;
+
+    return matchSearch && matchAuthor && matchFandom && matchCategory && matchMaterial;
+  });
+
+  if (sort === "asc") filtered.sort(function (a, b) { return a.price - b.price; });
+  if (sort === "desc") filtered.sort(function (a, b) { return b.price - a.price; });
+
+  renderProducts(filtered, "products-grid");
 }
+
 function renderAuthors() {
-const container = document.getElementById("authors-list");
-container.innerHTML = "";
-authors.forEach(function (a) {
-const card = document.createElement("div");
-card.className = "author-card";
-const img = document.createElement("img");
-img.className = "author-avatar";
-img.src = a.avatar;
-img.alt = a.name;
-img.onerror = function () {
-this.src = "https://" + "placeholder.com🎨";
-};
-const info = document.createElement("div");
-info.className = "author-info";
-const nameEl = document.createElement("h3");
-nameEl.textContent = a.name;
-const bioEl = document.createElement("p");
-bioEl.textContent = a.bio;
-const links = document.createElement("div");
-links.className = "author-links";
-const worksBtn = document.createElement("button");
-worksBtn.className = "btn btn-primary";
-worksBtn.style.cssText = "padding: 6px 12px; font-size: 12px;";
-worksBtn.textContent = "Работы автора";
-worksBtn.onclick = function () { filterByAuthor(a.id); };
-const tgLink = document.createElement("a");
-tgLink.href = a.tg;
-tgLink.target = "_blank";
-tgLink.className = "btn btn-outline";
-tgLink.style.cssText = "padding: 6px 12px; font-size: 12px;";
-tgLink.textContent = "ТГК автора";
-links.appendChild(worksBtn);
-links.appendChild(tgLink);
-info.appendChild(nameEl);
-info.appendChild(bioEl);
-info.appendChild(links);
-card.appendChild(img);
-card.appendChild(info);
-container.appendChild(card);
-});
+  const container = document.getElementById("authors-list");
+  container.innerHTML = "";
+
+  authors.forEach(function (a) {
+    const card = document.createElement("div");
+    card.className = "author-card";
+
+    const img = document.createElement("img");
+    img.className = "author-avatar";
+    img.src = a.avatar;
+    img.alt = a.name;
+    img.onerror = function () {
+      this.src = "https://" + "https://placeholder.com🎨";
+    };
+
+    const info = document.createElement("div");
+    info.className = "author-info";
+
+    const nameEl = document.createElement("h3");
+    nameEl.textContent = a.name;
+
+    const bioEl = document.createElement("p");
+    bioEl.textContent = a.bio;
+
+    const links = document.createElement("div");
+    links.className = "author-links";
+
+    const worksBtn = document.createElement("button");
+    worksBtn.className = "btn btn-primary";
+    worksBtn.style.cssText = "padding: 6px 12px; font-size: 12px;";
+    worksBtn.textContent = "Работы автора";
+    worksBtn.onclick = function () { filterByAuthor(a.id); };
+
+    const tgLink = document.createElement("a");
+    tgLink.href = a.tg;
+    tgLink.target = "_blank";
+    tgLink.className = "btn btn-outline";
+    tgLink.style.cssText = "padding: 6px 12px; font-size: 12px;";
+    tgLink.textContent = "ТГК автора";
+
+    links.appendChild(worksBtn);
+    links.appendChild(tgLink);
+
+    info.appendChild(nameEl);
+    info.appendChild(bioEl);
+    info.appendChild(links);
+
+    card.appendChild(img);
+    card.appendChild(info);
+    container.appendChild(card);
+  });
 }
+
 function filterByAuthor(authorId) {
-switchTab("catalog");
-document.getElementById("filter-author").value = authorId;
-applyFilters();
+  switchTab("catalog");
+  document.getElementById("filter-author").value = authorId;
+  applyFilters();
 }
+
 function renderFaq() {
-const container = document.getElementById("faq-list");
-if (!container || typeof faqList === "undefined") return;
-container.innerHTML = "";
-faqList.forEach(function (item, idx) {
-const faqItem = document.createElement("div");
-faqItem.className = "faq-item";
-faqItem.id = "faq-" + idx;
-const qBtn = document.createElement("button");
-qBtn.className = "faq-question";
-qBtn.onclick = function () { toggleFaq(idx); };
-const qText = document.createElement("span");
-qText.textContent = item.question;
-const arrow = document.createElement("span");
-arrow.className = "faq-arrow";
-arrow.textContent = "▼";
-qBtn.appendChild(qText);
-qBtn.appendChild(arrow);
-const ans = document.createElement("div");
-ans.className = "faq-answer";
-ans.textContent = item.answer;
-faqItem.appendChild(qBtn);
-faqItem.appendChild(ans);
-container.appendChild(faqItem);
-});
+  const container = document.getElementById("faq-list");
+  if (!container || typeof faqList === "undefined") return;
+  container.innerHTML = "";
+
+  faqList.forEach(function (item, idx) {
+    const faqItem = document.createElement("div");
+    faqItem.className = "faq-item";
+    faqItem.id = "faq-" + idx;
+
+    const qBtn = document.createElement("button");
+    qBtn.className = "faq-question";
+    qBtn.onclick = function () { toggleFaq(idx); };
+
+    const qText = document.createElement("span");
+    qText.textContent = item.question;
+
+    const arrow = document.createElement("span");
+    arrow.className = "faq-arrow";
+    arrow.textContent = "▼";
+
+    qBtn.appendChild(qText);
+    qBtn.appendChild(arrow);
+
+    const ans = document.createElement("div");
+    ans.className = "faq-answer";
+    ans.textContent = item.answer;
+
+    faqItem.appendChild(qBtn);
+    faqItem.appendChild(ans);
+    container.appendChild(faqItem);
+  });
 }
+
 function toggleFaq(idx) {
-const el = document.getElementById("faq-" + idx);
-if (el) el.classList.toggle("open");
+  const el = document.getElementById("faq-" + idx);
+  if (el) el.classList.toggle("open");
 }
+
 function toggleMenu() {
-const menu = document.getElementById("dropdown-menu");
-if (menu) menu.classList.toggle("hidden");
+  const menu = document.getElementById("dropdown-menu");
+  if (menu) menu.classList.toggle("hidden");
 }
+
 function goToFaq() {
-const menu = document.getElementById("dropdown-menu");
-if (menu) menu.classList.add("hidden");
-if (currentTab !== "catalog") {
-switchTab("catalog");
+  const menu = document.getElementById("dropdown-menu");
+  if (menu) menu.classList.add("hidden");
+
+  if (currentTab !== "catalog") {
+    switchTab("catalog");
+  }
+
+  setTimeout(function () {
+    const section = document.getElementById("faq-section");
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 80);
 }
-setTimeout(function () {
-const section = document.getElementById("faq-section");
-if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
-}, 80);
-}
-// === ИЗБРАННОЕ, КОРЗИНА И УВЕДОМЛЕНИЯ ===
+
 let toastTimer;
 function showToast(text, isError) {
-const toast = document.getElementById("toast");
-if (!toast) return;
-toast.textContent = text;
-toast.className = isError ? "toast error" : "toast";
-clearTimeout(toastTimer);
-toastTimer = setTimeout(function () {
-toast.classList.add("hidden");
-}, 2800);
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.textContent = text;
+  toast.className = isError ? "toast error" : "toast";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    toast.classList.add("hidden");
+  }, 2800);
 }
+
 function toggleFavorite(id) {
-if (favorites.indexOf(id) !== -1) {
-favorites = favorites.filter(function (favId) { return favId !== id; });
-} else {
-favorites.push(id);
-}
+  if (favorites.indexOf(id) !== -1) {
+    favorites = favorites.filter(function (favId) { return favId !== id; });
+  } else {
+    favorites.push(id);
+  }
 localStorage.setItem("mcyt_favs", JSON.stringify(favorites));
 applyFilters();
 renderFavorites();
@@ -580,7 +637,7 @@ existing.count += 1;
 cart.push({ id: id, count: 1 });
 }
 saveCart();
-showToast("Товар добавлен в корзину ✦");
+showToast("Товар добавлен в корзину ");
 }
 function changeQty(id, delta) {
 const item = cart.find(function (i) { return i.id === id; });
@@ -654,7 +711,6 @@ const totalCount = cart.reduce(function (sum, item) { return sum + item.count; }
 document.getElementById("cart-badge").textContent = totalCount;
 document.getElementById("nav-cart-count").textContent = totalCount > 0 ? "(" + totalCount + ")" : "";
 }
-// === МОДАЛЬНОЕ ОКНО ТОВАРА (3D + ПОДЕЛИТЬСЯ) ===
 function openProductModal(id) {
 const p = products.find(function (item) { return item.id === id; });
 if (!p) return;
@@ -700,7 +756,9 @@ glare.style.opacity = "0";
 imgWrap.addEventListener("mousemove", function (e) { handleMove(e.clientX, e.clientY); });
 imgWrap.addEventListener("mouseleave", resetHolo);
 imgWrap.addEventListener("touchmove", function (e) {
-if (e.touches && e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+if (e.touches && e.touches.item(0)) {
+handleMove(e.touches.item(0).clientX, e.touches.item(0).clientY);
+}
 }, { passive: true });
 imgWrap.addEventListener("touchend", resetHolo);
 const authorEl = document.createElement("div");
@@ -753,7 +811,7 @@ const baseUrl = window.location.origin + window.location.pathname;
 const shareUrl = baseUrl + "?item=" + product.id;
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(shareUrl).then(function () {
-showToast("Ссылка на «" + product.title + "» скопирована ✦");
+showToast("Ссылка на «" + product.title + "» скопирована ");
 }).catch(function () {
 fallbackCopy(shareUrl, product.title);
 });
@@ -768,7 +826,7 @@ document.body.appendChild(tempInput);
 tempInput.select();
 document.execCommand("copy");
 document.body.removeChild(tempInput);
-showToast("Ссылка на «" + title + "» скопирована ✦");
+showToast("Ссылка на «" + title + "» скопирована ");
 }
 function closeModal(modalId) {
 document.getElementById(modalId).classList.add("hidden");
@@ -776,8 +834,7 @@ if (window.location.search) {
 window.history.replaceState({}, "", window.location.pathname);
 }
 }
-// === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
-const tabOrder = ["catalog", "authors", "favorites", "cart", "profile"];
+const tabOrder = new Array("catalog", "authors", "favorites", "cart", "profile");
 let currentTab = "catalog";
 function switchTab(tabName) {
 if (tabName === currentTab) {
@@ -817,12 +874,14 @@ catalogHeader.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 document.getElementById("search-btn").addEventListener("click", applyFilters);
 document.getElementById("search-input").addEventListener("input", applyFilters);
-["filter-author", "filter-fandom", "filter-category", "filter-material", "sort-price"].forEach(function (id) {
+const filterIds = new Array("filter-author", "filter-fandom", "filter-category", "filter-material", "sort-price");
+filterIds.forEach(function (id) {
 document.getElementById(id).addEventListener("change", applyFilters);
 });
 document.getElementById("reset-filters").addEventListener("click", function () {
 document.getElementById("search-input").value = "";
-["filter-author", "filter-fandom", "filter-category", "filter-material"].forEach(function (id) {
+const resetIds = new Array("filter-author", "filter-fandom", "filter-category", "filter-material");
+resetIds.forEach(function (id) {
 document.getElementById(id).value = "all";
 });
 document.getElementById("sort-price").value = "default";
@@ -832,7 +891,6 @@ applyFilters();
 });
 document.getElementById("submit-order-btn").addEventListener("click", sendOrder);
 }
-// === ОТПРАВКА ЗАКАЗА (В БАЗУ + TELEGRAM) ===
 async function sendOrder() {
 let username = document.getElementById("tg-username").value.trim();
 const comment = document.getElementById("order-comment").value.trim();
@@ -844,7 +902,7 @@ if (username.charAt(0) !== "@") {
 username = "@" + username;
 }
 let total = 0;
-const orderItems = [];
+const orderItems = new Array();
 const itemsText = cart.map(function (item, idx) {
 const p = products.find(function (prod) { return prod.id === item.id; });
 const sum = p.price * item.count;
@@ -854,43 +912,47 @@ return (idx + 1) + ". " + p.title + " (" + getAuthorName(p.authorId) + ") — " 
 }).join("\n");
 const client = getSupabase();
 if (client && currentUser) {
-await client.from("orders").insert([{
+await client.from("orders").insert(new Array({
 user_id: currentUser.id,
 tg_username: username,
 comment: comment,
 items: orderItems,
 total: total
-}]);
+}));
 }
-const date = new Date().toLocaleString("ru-RU");
-let message = "🛍 Новый заказ в MCYT.store!\n" +
-"📅 Дата: " + date + "\n" +
-"👤 Покупатель: " + username + "\n";
-if (comment) {
-message += "💬 Комментарий: " + comment + "\n";
-}
-message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + total + " ₽";
-const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
-try {
-const res = await fetch(apiUrl, {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({
-chat_id: TG_CHAT_ID,
-text: message,
-parse_mode: "HTML"
-})
-});
+  const date = new Date().toLocaleString("ru-RU");
+  let message = "🛍 Новый заказ в MCYT.store!\n" +
+    "📅 Дата: " + date + "\n" +
+    "👤 Покупатель: " + username + "\n";
+
+  if (comment) {
+    message += "💬 Комментарий: " + comment + "\n";
+  }
+
+  message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + total + " ₽";
+
+  const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
+
+  try {
+    const res = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: TG_CHAT_ID,
+        text: message
+      })
+    });
 if (res.ok) {
-showToast("Заявка отправлена! Статус можно смотреть в Профиле ✦");
-cart = [];
+showToast("Заявка отправлена! Статус можно смотреть в Профиле ");
+cart = new Array();
 if (!currentUser) document.getElementById("tg-username").value = "";
 document.getElementById("order-comment").value = "";
 saveCart();
 switchTab(currentUser ? "profile" : "catalog");
 if (currentUser) loadOrders();
 } else {
-showToast("Ошибка при отправке. Напишите в поддержку.", true);
+const errData = await res.json();
+showToast("TG: " + (errData.description || res.status), true);
 }
 } catch (err) {
 showToast("Ошибка сети. Проверьте VPN или интернет.", true);
