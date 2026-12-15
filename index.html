@@ -22,13 +22,13 @@
           <button class="icon-btn" onclick="switchTab('cart')" title="Корзина">
             🛍️<span class="badge" id="cart-badge">0</span>
           </button>
-          <button class="icon-btn menu-btn" id="menu-toggle" title="Меню">☰</button>
+          <button class="icon-btn menu-btn" onclick="toggleMenu()" title="Меню">☰</button>
         </div>
       </div>
 
     <div class="dropdown-menu hidden" id="dropdown-menu">
         <a href="#" id="link-tg" target="_blank" class="menu-item">📢 Telegram-канал магазина</a>
-        <a href="#faq-section" onclick="goToFaq()" class="menu-item">📖 Полезная информация и FAQ</a>
+        <a href="javascript:void(0)" onclick="goToFaq()" class="menu-item">📖 Полезная информация и FAQ</a>
         <a href="#" id="link-support" target="_blank" class="menu-item">💬 Чат с поддержкой</a>
     </div>
     </header>

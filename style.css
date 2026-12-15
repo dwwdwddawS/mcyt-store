@@ -1,3 +1,7 @@
+html {
+  scroll-behavior: smooth;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -695,7 +699,7 @@ css
 .faq-arrow {
   color: #22c55e;
   font-size: 12px;
-  transition: transform 0.2s;
+  transition: transform 0.3s ease;
   flex-shrink: 0;
 }
 
@@ -704,16 +708,85 @@ css
 }
 
 .faq-answer {
-  display: none;
-  padding: 0 16px 14px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  padding: 0 16px;
   color: #cbd5e1;
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-line;
-  border-top: 1px solid #222a35;
-  padding-top: 12px;
+  border-top: 1px solid transparent;
+  transition: max-height 0.35s ease, opacity 0.25s ease, padding 0.3s ease, border-color 0.3s ease;
 }
 
 .faq-item.open .faq-answer {
-  display: block;
+  max-height: 500px;
+  opacity: 1;
+  padding: 12px 16px 14px;
+  border-top-color: #222a35;
+}
+
+.tab-content.active {
+  animation: fadeSlideUp 0.28s ease-out;
+}
+
+/* 2. Плавное открытие модальных окон */
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modal:not(.hidden) .modal-content {
+  animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 3. Тактильный отклик (нажатие пальцем) для всех кнопок */
+.btn, .chip, .icon-btn, .fav-btn, .qty-btn, .nav-item {
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn:active, .chip:active, .icon-btn:active, .qty-btn:active, .nav-item:active {
+  transform: scale(0.94);
+}
+
+/* Пружинка для сердечка избранного */
+.fav-btn:active {
+  transform: scale(1.25);
+}
+
+/* 4. Подсветка карточек товаров и авторов */
+.product-card, .author-card, .faq-item {
+  transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.product-card:hover, .author-card:hover {
+  transform: translateY(-2px);
+  border-color: #22c55e;
+  box-shadow: 0 6px 18px rgba(34, 197, 94, 0.12);
+}
+
+/* 5. Мягкое пульсирующее свечение баннера */
+@keyframes bannerGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.08);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(34, 197, 94, 0.22);
+  }
+}
+
+.hero-banner {
+  animation: bannerGlow 4s infinite ease-in-out;
+}
+
+/* 6. Плавное выпадающее меню в шапке */
+.dropdown-menu:not(.hidden) {
+  animation: fadeSlideUp 0.2s ease-out;
 }
