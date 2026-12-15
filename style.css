@@ -633,17 +633,29 @@ body {
 
 .modal-close {
   position: absolute;
-  top: 14px;
-  right: 14px;
-background-color: #0e1217;
-color: #f3f4f6;
-border: 1px solid #2a3441;
-width: 30px;
-height: 30px;
-border-radius: 50%;
-cursor: pointer;
-font-weight: 700;
+  top: 10px;
+  right: 10px;
+  z-index: 20;
+  background-color: rgba(14, 18, 23, 0.88);
+  backdrop-filter: blur(4px);
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, border-color 0.2s ease;
 }
+
+.modal-close:hover {
+  border-color: #22c55e;
+  color: #22c55e;
+}
+
 .modal-text {
 margin: 12px 0 18px;
 font-size: 14px;
