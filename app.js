@@ -14,7 +14,18 @@ document.addEventListener("DOMContentLoaded", function () {
   renderCart();
   updateBadges();
   setupEventListeners();
+  checkUrlItem();
 });
+
+function checkUrlItem() {
+  const params = new URLSearchParams(window.location.search);
+  const itemId = parseInt(params.get("item"), 10);
+  if (itemId && products.some(function (p) { return p.id === itemId; })) {
+    setTimeout(function () {
+      openProductModal(itemId);
+    }, 150);
+  }
+}
 
 function initConfig() {
   document.getElementById("store-name").textContent = storeConfig.name;
@@ -350,7 +361,7 @@ function openProductModal(id) {
   body.innerHTML = "";
 
   const imgWrap = document.createElement("div");
-  imgWrap.className = "card-img-wrap";
+  imgWrap.className = "card-img-wrap holo-card";
   imgWrap.style.marginTop = "10px";
 
   const img = document.createElement("img");
@@ -364,8 +375,51 @@ function openProductModal(id) {
   tag.className = "fandom-tag";
   tag.textContent = p.status;
 
+  // Слой голографического блика и стартовый перелив
+  const glare = document.createElement("div");
+  glare.className = "holo-glare";
+
+  const autoShine = document.createElement("div");
+  autoShine.className = "holo-auto-shine";
+
   imgWrap.appendChild(img);
   imgWrap.appendChild(tag);
+  imgWrap.appendChild(glare);
+  imgWrap.appendChild(autoShine);
+
+  // Логика 3D-наклона и движения блика по пальцу / мышке
+  function handleMove(clientX, clientY) {
+    const rect = imgWrap.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const percentX = (x / rect.width) * 100;
+    const percentY = (y / rect.height) * 100;
+
+    const rotateY = ((x / rect.width) - 0.5) * 18;
+    const rotateX = (0.5 - (y / rect.height)) * 18;
+
+    imgWrap.style.transform = "rotateX(" + rotateX.toFixed(1) + "deg) rotateY(" + rotateY.toFixed(1) + "deg) scale(1.02)";
+    glare.style.setProperty("--mx", percentX.toFixed(1) + "%");
+    glare.style.setProperty("--my", percentY.toFixed(1) + "%");
+    glare.style.opacity = "1";
+  }
+
+  function resetHolo() {
+    imgWrap.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+    glare.style.opacity = "0";
+  }
+
+  imgWrap.addEventListener("mousemove", function (e) {
+    handleMove(e.clientX, e.clientY);
+  });
+  imgWrap.addEventListener("mouseleave", resetHolo);
+
+  imgWrap.addEventListener("touchmove", function (e) {
+    if (e.touches && e.touches[0]) {
+      handleMove(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
+  imgWrap.addEventListener("touchend", resetHolo);
 
   const authorEl = document.createElement("div");
   authorEl.className = "card-author";
@@ -388,13 +442,29 @@ function openProductModal(id) {
   descEl.className = "modal-text";
   descEl.textContent = p.description;
 
+  const actionsRow = document.createElement("div");
+  actionsRow.style.cssText = "display: flex; gap: 10px; align-items: center;";
+
   const addBtn = document.createElement("button");
-  addBtn.className = "btn btn-primary btn-full";
+  addBtn.className = "btn btn-primary";
+  addBtn.style.cssText = "flex: 1; padding: 13px; font-size: 15px;";
   addBtn.textContent = "Добавить в корзину";
   addBtn.onclick = function () {
     addToCart(p.id);
     closeModal("product-modal");
   };
+
+  const shareBtn = document.createElement("button");
+  shareBtn.className = "btn btn-outline";
+  shareBtn.style.cssText = "padding: 13px 16px; font-size: 16px; flex-shrink: 0;";
+  shareBtn.title = "Поделиться товаром";
+  shareBtn.textContent = "🔗";
+  shareBtn.onclick = function () {
+    shareProduct(p);
+  };
+
+  actionsRow.appendChild(addBtn);
+  actionsRow.appendChild(shareBtn);
 
   body.appendChild(imgWrap);
   body.appendChild(authorEl);
@@ -402,24 +472,67 @@ function openProductModal(id) {
   body.appendChild(priceEl);
   body.appendChild(metaEl);
   body.appendChild(descEl);
-  body.appendChild(addBtn);
+  body.appendChild(actionsRow);
 
   document.getElementById("product-modal").classList.remove("hidden");
+}
+function shareProduct(product) {
+  const baseUrl = window.location.origin + window.location.pathname;
+  const shareUrl = baseUrl + "?item=" + product.id;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(shareUrl).then(function () {
+      showToast("Ссылка на «" + product.title + "» скопирована 🔗");
+    }).catch(function () {
+      fallbackCopy(shareUrl, product.title);
+    });
+  } else {
+    fallbackCopy(shareUrl, product.title);
+  }
+}
+
+function fallbackCopy(text, title) {
+  const tempInput = document.createElement("input");
+  tempInput.value = text;
+  document.body.appendChild(tempInput);
+  tempInput.select();
+  document.execCommand("copy");
+  document.body.removeChild(tempInput);
+  showToast("Ссылка на «" + title + "» скопирована 🔗");
 }
 function closeModal(modalId) {
 document.getElementById(modalId).classList.add("hidden");
 }
+const tabOrder = ["catalog", "authors", "favorites", "cart"];
+let currentTab = "catalog";
+
 function switchTab(tabName) {
-document.querySelectorAll(".tab-content").forEach(function (el) {
-el.classList.remove("active");
-});
-document.querySelectorAll(".nav-item").forEach(function (el) {
-el.classList.remove("active");
-});
-document.getElementById("tab-" + tabName).classList.add("active");
-const navBtn = document.querySelector('.nav-item[data-tab="' + tabName + '"]');
-if (navBtn) navBtn.classList.add("active");
-window.scrollTo({ top: 0, behavior: "smooth" });
+  if (tabName === currentTab) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  const oldIndex = tabOrder.indexOf(currentTab);
+  const newIndex = tabOrder.indexOf(tabName);
+  const directionClass = newIndex >= oldIndex ? "slide-right" : "slide-left";
+  currentTab = tabName;
+
+  document.querySelectorAll(".tab-content").forEach(function (el) {
+    el.classList.remove("active", "slide-right", "slide-left");
+  });
+  document.querySelectorAll(".nav-item").forEach(function (el) {
+    el.classList.remove("active");
+  });
+
+  const nextTab = document.getElementById("tab-" + tabName);
+  if (nextTab) {
+    nextTab.classList.add("active", directionClass);
+  }
+
+  const navBtn = document.querySelector('.nav-item[data-tab="' + tabName + '"]');
+  if (navBtn) navBtn.classList.add("active");
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function setupEventListeners() {
 document.querySelectorAll(".chip").forEach(function (chip) {

@@ -727,9 +727,37 @@ css
   border-top-color: #222a35;
 }
 
-.tab-content.active {
-  animation: fadeSlideUp 0.28s ease-out;
+/* Плавный слайд-переход между вкладками */
+@keyframes slideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
+
+@keyframes slideFromLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.tab-content.active.slide-right {
+  animation: slideFromRight 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tab-content.active.slide-left {
+  animation: slideFromLeft 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 
 /* 2. Плавное открытие модальных окон */
 @keyframes modalPop {
@@ -821,4 +849,66 @@ css
 .toast.error {
   border-color: #f43f5e;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.7), 0 0 15px rgba(244, 63, 94, 0.25);
+}
+/* === 3D-ЭФФЕКТ И ГОЛОГРАФИЧЕСКИЙ БЛИК === */
+.holo-card {
+  position: relative;
+  perspective: 800px;
+  transform-style: preserve-3d;
+  transition: transform 0.15s ease-out, box-shadow 0.2s ease;
+  cursor: grab;
+  user-select: none;
+  touch-action: none; /* Чтобы при проведении пальцем по картинке не дёргался скролл */
+}
+
+.holo-card:active {
+  cursor: grabbing;
+}
+
+.holo-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 14px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  mix-blend-mode: overlay;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.85) 0%,
+    rgba(74, 222, 128, 0.55) 25%,
+    rgba(56, 189, 248, 0.35) 50%,
+    rgba(232, 121, 249, 0.25) 70%,
+    transparent 85%
+  );
+}
+
+/* Лёгкий автоматический блик-подсказка при открытии окна */
+@keyframes holoShimmer {
+  0% {
+    opacity: 0;
+    transform: translateX(-100%) skewX(-20deg);
+  }
+  40% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(120%) skewX(-20deg);
+  }
+}
+
+.holo-auto-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(74, 222, 128, 0.35) 45%,
+    rgba(255, 255, 255, 0.6) 50%,
+    rgba(56, 189, 248, 0.35) 55%,
+    transparent 100%
+  );
+  animation: holoShimmer 1.3s ease-out forwards;
 }
