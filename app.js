@@ -110,7 +110,7 @@ async function handleAuthSubmit() {
     }
 
     currentUser = res.data.user;
-    showToast("Аккаунт успешно создан ✦");
+    showToast("Аккаунт успешно создан!");
     updateProfileUI();
   } else {
     const res = await client.auth.signInWithPassword({
@@ -124,7 +124,7 @@ async function handleAuthSubmit() {
     }
 
     currentUser = res.data.user;
-    showToast("Вы вошли в аккаунт ✦");
+    showToast("Вы вошли в аккаунт ");
     updateProfileUI();
   }
 }
@@ -320,7 +320,7 @@ showToast("Ошибка сохранения: " + res.error.message, true);
 currentUser = res.data.user;
 closeModal("edit-profile-modal");
 updateProfileUI();
-showToast("Профиль обновлён ✦");
+showToast("Профиль обновлён ");
 }
 } catch (err) {
 showToast("Ошибка загрузки фото: " + (err.message || err), true);
@@ -462,7 +462,7 @@ const res = await client
 if (res.error) {
 showToast("Ошибка обновления заказа", true);
 } else {
-showToast("Статус заказа №" + orderId + " обновлён ✦");
+showToast("Статус заказа №" + orderId + " обновлён ");
 loadOrders();
 }
 }
@@ -477,7 +477,7 @@ const res = await client
 if (res.error) {
 showToast("Ошибка удаления заказа", true);
 } else {
-showToast("Заказ №" + orderId + " удалён ✦");
+showToast("Заказ №" + orderId + " удалён ");
 loadOrders();
 }
 }// === КАТАЛОГ, ФИЛЬТРЫ, АВТОРЫ И FAQ ===
@@ -539,7 +539,7 @@ function renderProducts(list, containerId) {
   if (list.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "Ничего не найдено ✦ Попробуйте изменить фильтры";
+    empty.textContent = "Ничего не найдено . Попробуйте изменить фильтры";
     grid.appendChild(empty);
     return;
   }
@@ -810,7 +810,7 @@ existing.count += 1;
 cart.push({ id: id, count: 1 });
 }
 saveCart();
-showToast("Товар добавлен в корзину ✦");
+showToast("Товар добавлен в корзину ");
 }
 function changeQty(id, delta) {
 const item = cart.find(function (i) { return i.id === id; });
@@ -1040,7 +1040,7 @@ const baseUrl = window.location.origin + window.location.pathname;
 const shareUrl = baseUrl + "?item=" + product.id;
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(shareUrl).then(function () {
-showToast("Ссылка на «" + product.title + "» скопирована ✦");
+showToast("Ссылка на «" + product.title + "» скопирована ");
 }).catch(function () {
 fallbackCopy(shareUrl, product.title);
 });
@@ -1055,7 +1055,7 @@ document.body.appendChild(tempInput);
 tempInput.select();
 document.execCommand("copy");
 document.body.removeChild(tempInput);
-showToast("Ссылка на «" + title + "» скопирована ✦");
+showToast("Ссылка на «" + title + "» скопирована ");
 }
 function closeModal(modalId) {
 document.getElementById(modalId).classList.add("hidden");
@@ -1188,7 +1188,7 @@ async function sendOrder() {
   document.getElementById("order-comment").value = "";
   saveCart();
 
-  showToast("Заявка оформлена! Статус можно смотреть в Профиле ✦");
+  showToast("Заявка оформлена! Статус можно смотреть в Профиле ");
   switchTab(currentUser ? "profile" : "catalog");
   if (currentUser) loadOrders();
 
@@ -1864,7 +1864,7 @@ async function loadGlobalReviews() {
   if (res.error || !res.data || res.data.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "Отзывов пока нет — станьте первым в карточке любого товара ✦";
+    empty.textContent = "Отзывов пока нет — станьте первым в карточке любого товара ";
     container.appendChild(empty);
     return;
   }
@@ -1987,7 +1987,7 @@ async function loadProductReviews(productId) {
     } else {
       const buyHint = document.createElement("div");
       buyHint.style.cssText = "font-size: 12px; color: #9ca3af; margin-top: 12px; background: #0e1217; padding: 10px 12px; border-radius: 12px; border: 1px solid #222a35;";
-      buyHint.textContent = "Оставлять отзывы могут только покупатели, оформившие заказ на этот товар ✦";
+      buyHint.textContent = "Оставлять отзывы могут только покупатели, оформившие заказ на этот товар ";
       box.appendChild(buyHint);
     }
   } else {
@@ -2103,7 +2103,7 @@ photo: photoUrl
 if (res.error) {
 showToast("Ошибка: " + res.error.message, true);
 } else {
-showToast("Спасибо за отзыв! ✦");
+showToast("Спасибо за отзыв! ");
 loadProductReviews(productId);
 loadGlobalReviews();
 }
@@ -2119,7 +2119,7 @@ const res = await client.from("reviews").delete().eq("id", reviewId);
 if (res.error) {
 showToast("Ошибка удаления отзыва", true);
 } else {
-showToast("Отзыв удалён ✦");
+showToast("Отзыв удалён ");
 if (reloadProductId) loadProductReviews(reloadProductId);
 loadGlobalReviews();
 }
@@ -2161,9 +2161,9 @@ async function applyPromoCode() {
       : appliedPromo.discount_value + " ₽";
     if (statusMsg) {
       statusMsg.style.color = "#22c55e";
-      statusMsg.textContent = "Промокод «" + appliedPromo.code + "» применён! Скидка: " + label + " ✦";
+      statusMsg.textContent = "Промокод «" + appliedPromo.code + "» применён! Скидка: " + label + " ";
     }
-    showToast("Скидка " + label + " применена ✦");
+    showToast("Скидка " + label + " применена ");
   }
   renderCart();
 }
