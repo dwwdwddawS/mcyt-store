@@ -147,6 +147,21 @@
       <div id="cart-items-container"></div>
 
       <div class="checkout-box hidden" id="checkout-box">
+                <!-- Поле ввода промокода в корзине -->
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="promo-input">Промокод (если есть)</label>
+          <div class="admin-row">
+            <input type="text" id="promo-input" placeholder="Например: MCYT10" style="text-transform: uppercase;">
+            <button type="button" class="btn btn-outline" style="padding: 8px 14px; font-size: 13px;" onclick="applyPromoCode()">Применить</button>
+          </div>
+          <div id="promo-status-msg" style="font-size: 12px; color: #22c55e; margin-top: 4px;"></div>
+        </div>
+
+        <div class="total-row hidden" id="discount-row" style="font-size: 14px; color: #4ade80; margin-bottom: 6px;">
+          <span>Скидка по промокоду:</span>
+          <strong id="cart-discount">-0 ₽</strong>
+        </div>
+
         <div class="total-row">
           <span>Итого к оплате:</span>
           <strong id="cart-total">0 ₽</strong>
@@ -262,6 +277,22 @@
 
         <!-- Блок управления товарами (только для админа) -->
         <div id="admin-products-section" class="hidden" style="margin-top: 26px;">
+          <!-- Блок управления промокодами (только для админа) -->
+        <div id="admin-promos-section" class="hidden" style="margin-top: 26px;">
+          <div class="section-header">
+            <h3 style="font-size: 18px; color: #fff;">Промокоды на скидку 🎟️</h3>
+          </div>
+          <div class="admin-row" style="margin-bottom: 12px;">
+            <input type="text" id="new-promo-code" placeholder="Код (MCYT10)" style="text-transform: uppercase;">
+            <select id="new-promo-type" style="max-width: 90px;">
+              <option value="percent">%</option>
+              <option value="fixed">₽</option>
+            </select>
+            <input type="number" id="new-promo-value" placeholder="10" style="max-width: 80px;">
+            <button class="btn btn-primary" style="padding: 8px 12px; font-size: 13px;" onclick="createPromoAdmin()">+</button>
+          </div>
+          <div id="admin-promos-list" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </div>
           <div class="section-header">
             <h3 style="font-size: 18px; color: #fff;">Товары магазина 🛍️</h3>
             <button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="openAddProductModal()">+ Добавить товар</button>

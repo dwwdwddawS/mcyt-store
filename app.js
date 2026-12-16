@@ -25,6 +25,7 @@ let storeCategories = new Array(
 );
 
 let cart = JSON.parse(localStorage.getItem("mcyt_cart")) || new Array();
+let appliedPromo = null;
 let favorites = JSON.parse(localStorage.getItem("mcyt_favs")) || new Array();
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -194,7 +195,9 @@ function updateProfileUI() {
     renderAdminCategories();
     renderAdminAuthors();
     renderAdminProducts();
-  } else {
+    renderAdminPromos();
+  } 
+  else {
     authSection.classList.remove("hidden");
     dashboard.classList.add("hidden");
     if (cartHint) cartHint.classList.remove("hidden");
@@ -208,7 +211,10 @@ function updateProfileUI() {
 
     const adminAuthSec = document.getElementById("admin-authors-section");
     if (adminAuthSec) adminAuthSec.classList.add("hidden");
-  }
+
+    const adminPromoSec = document.getElementById("admin-promos-section");
+    if (adminPromoSec) adminPromoSec.classList.add("hidden");
+}
 }
 
 function openEditProfileModal() {
@@ -868,7 +874,28 @@ row.appendChild(info);
 row.appendChild(controls);
 container.appendChild(row);
 });
-document.getElementById("cart-total").textContent = total + " ₽";
+  let finalTotal = total;
+  const discountRow = document.getElementById("discount-row");
+  const discountEl = document.getElementById("cart-discount");
+
+  if (appliedPromo) {
+    let discountAmount = 0;
+    if (appliedPromo.discount_type === "percent") {
+      discountAmount = Math.round((total * appliedPromo.discount_value) / 100);
+    } else {
+      discountAmount = Math.min(appliedPromo.discount_value, total);
+    }
+    finalTotal = Math.max(0, total - discountAmount);
+    if (discountRow && discountEl) {
+      discountRow.classList.remove("hidden");
+      discountEl.textContent = "-" + discountAmount + " ₽ (" + appliedPromo.code + ")";
+    }
+  } else if (discountRow) {
+    discountRow.classList.add("hidden");
+  }
+
+  document.getElementById("cart-total").textContent = finalTotal + " ₽";
+
 }
 function updateBadges() {
 document.getElementById("fav-badge").textContent = favorites.length;
@@ -1091,33 +1118,66 @@ return;
 if (username.charAt(0) !== "@") {
 username = "@" + username;
 }
-let total = 0;
-const orderItems = new Array();
-const itemsText = cart.map(function (item, idx) {
-const p = products.find(function (prod) { return prod.id === item.id; });
-const sum = p.price * item.count;
-total += sum;
-orderItems.push({ id: p.id, title: p.title, price: p.price, count: item.count });
-return (idx + 1) + ". " + p.title + " (" + getAuthorName(p.authorId) + ") — " + item.count + " шт. × " + p.price + " ₽ = " + sum + " ₽";
-}).join("\n");
-const client = getSupabase();
-if (client && currentUser) {
-await client.from("orders").insert(new Array({
-user_id: currentUser.id,
-tg_username: username,
-comment: comment,
-items: orderItems,
-total: total
-}));
-}
-const date = new Date().toLocaleString("ru-RU");
-let message = "🛍 Новый заказ в MCYT.store!\n" +
-"📅 Дата: " + date + "\n" +
-"👤 Покупатель: " + username + "\n";
-if (comment) {
-message += "💬 Комментарий: " + comment + "\n";
-}
-message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + total + " ₽";
+  let total = 0;
+  const orderItems = new Array();
+  const itemsText = cart.map(function (item, idx) {
+    const p = products.find(function (prod) { return prod.id === item.id; });
+    const sum = p.price * item.count;
+    total += sum;
+    orderItems.push({ id: p.id, title: p.title, price: p.price, count: item.count });
+    return (idx + 1) + ". " + p.title + " (" + getAuthorName(p.authorId) + ") — " + item.count + " шт. × " + p.price + " ₽ = " + sum + " ₽";
+  }).join("\n");
+
+  let finalTotal = total;
+  let promoInfo = "";
+  if (appliedPromo) {
+    let discountAmount = 0;
+    if (appliedPromo.discount_type === "percent") {
+      discountAmount = Math.round((total * appliedPromo.discount_value) / 100);
+    } else {
+      discountAmount = Math.min(appliedPromo.discount_value, total);
+    }
+    finalTotal = Math.max(0, total - discountAmount);
+    promoInfo = "Промокод: " + appliedPromo.code + " (-" + discountAmount + " ₽)";
+  }
+
+  const client = getSupabase();
+  if (client && currentUser) {
+    await client.from("orders").insert(new Array({
+      user_id: currentUser.id,
+      tg_username: username,
+      comment: comment,
+      items: orderItems,
+      total: finalTotal
+    }));
+  }
+
+  const date = new Date().toLocaleString("ru-RU");
+  let message = "🛍 Новый заказ в MCYT.store!\n" +
+    "📅 Дата: " + date + "\n" +
+    "👤 Покупатель: " + username + "\n";
+
+  if (comment) {
+    message += "💬 Комментарий: " + comment + "\n";
+  }
+  if (promoInfo) {
+    message += "🎟️ " + promoInfo + "\n";
+  }
+
+  message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + finalTotal + " ₽";
+    if (res.ok) {
+      showToast("Заявка отправлена! Статус можно смотреть в Профиле ✦");
+      cart = new Array();
+      appliedPromo = null;
+      if (document.getElementById("promo-input")) document.getElementById("promo-input").value = "";
+      if (document.getElementById("promo-status-msg")) document.getElementById("promo-status-msg").textContent = "";
+      if (!currentUser) document.getElementById("tg-username").value = "";
+      document.getElementById("order-comment").value = "";
+      saveCart();
+      switchTab(currentUser ? "profile" : "catalog");
+      if (currentUser) loadOrders();
+    }
+
 const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
 try {
 const res = await fetch(apiUrl, {
@@ -2046,4 +2106,133 @@ showToast("Отзыв удалён ✦");
 if (reloadProductId) loadProductReviews(reloadProductId);
 loadGlobalReviews();
 }
+}
+// === ПРОМОКОДЫ НА СКИДКУ ===
+async function applyPromoCode() {
+  const input = document.getElementById("promo-input");
+  const statusMsg = document.getElementById("promo-status-msg");
+  const code = input.value.trim().toUpperCase();
+
+  if (!code) {
+    appliedPromo = null;
+    if (statusMsg) statusMsg.textContent = "";
+    renderCart();
+    return;
+  }
+
+  const client = getSupabase();
+  if (!client) return;
+
+  const res = await client
+    .from("promocodes")
+    .select("*")
+    .eq("code", code)
+    .eq("active", true)
+    .maybeSingle();
+
+  if (res.error || !res.data) {
+    appliedPromo = null;
+    if (statusMsg) {
+      statusMsg.style.color = "#f43f5e";
+      statusMsg.textContent = "Промокод не найден или неактивен ✕";
+    }
+    showToast("Промокод недействителен", true);
+  } else {
+    appliedPromo = res.data;
+    const label = appliedPromo.discount_type === "percent"
+      ? appliedPromo.discount_value + "%"
+      : appliedPromo.discount_value + " ₽";
+    if (statusMsg) {
+      statusMsg.style.color = "#22c55e";
+      statusMsg.textContent = "Промокод «" + appliedPromo.code + "» применён! Скидка: " + label + " ✦";
+    }
+    showToast("Скидка " + label + " применена ✦");
+  }
+  renderCart();
+}
+
+async function renderAdminPromos() {
+  const section = document.getElementById("admin-promos-section");
+  const list = document.getElementById("admin-promos-list");
+  if (!section || !list) return;
+
+  const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  section.classList.toggle("hidden", !isAdmin);
+  if (!isAdmin) return;
+
+  const client = getSupabase();
+  if (!client) return;
+
+  const res = await client.from("promocodes").select("*").order("id", { ascending: false });
+  list.innerHTML = "";
+
+  if (res.error || !res.data || res.data.length === 0) {
+    const empty = document.createElement("div");
+    empty.style.cssText = "font-size: 12px; color: #9ca3af;";
+    empty.textContent = "Активных промокодов пока нет";
+    list.appendChild(empty);
+    return;
+  }
+
+  res.data.forEach(function (promo) {
+    const pill = document.createElement("div");
+    pill.style.cssText = "background:#151b23; border:1px solid #222a35; border-radius:20px; padding:6px 12px; display:flex; align-items:center; gap:8px; font-size:13px; color:#fff;";
+
+    const valText = promo.discount_type === "percent" ? promo.discount_value + "%" : promo.discount_value + " ₽";
+    const label = document.createElement("span");
+    label.innerHTML = "🎟️ <b style='color:#4ade80;'>" + promo.code + "</b> (−" + valText + ")";
+
+    const delBtn = document.createElement("button");
+    delBtn.style.cssText = "background:none; border:none; color:#f43f5e; font-weight:700; cursor:pointer; font-size:13px;";
+    delBtn.textContent = "✕";
+    delBtn.onclick = function () { deletePromoAdmin(promo.id, promo.code); };
+
+    pill.appendChild(label);
+    pill.appendChild(delBtn);
+    list.appendChild(pill);
+  });
+}
+
+async function createPromoAdmin() {
+  const client = getSupabase();
+  if (!client) return;
+
+  const code = document.getElementById("new-promo-code").value.trim().toUpperCase();
+  const type = document.getElementById("new-promo-type").value;
+  const val = parseInt(document.getElementById("new-promo-value").value, 10);
+
+  if (!code || !val || val <= 0) {
+    showToast("Укажите код и размер скидки!", true);
+    return;
+  }
+
+  const res = await client.from("promocodes").insert(new Array({
+    code: code,
+    discount_type: type,
+    discount_value: val,
+    active: true
+  }));
+
+  if (res.error) {
+    showToast("Ошибка: такой промокод уже существует", true);
+  } else {
+    document.getElementById("new-promo-code").value = "";
+    document.getElementById("new-promo-value").value = "";
+    showToast("Промокод «" + code + "» создан ✦");
+    renderAdminPromos();
+  }
+}
+
+async function deletePromoAdmin(promoId, code) {
+  if (!confirm("Удалить промокод «" + code + "»?")) return;
+  const client = getSupabase();
+  if (!client) return;
+
+  const res = await client.from("promocodes").delete().eq("id", promoId);
+  if (res.error) {
+    showToast("Ошибка удаления промокода", true);
+  } else {
+    showToast("Промокод удалён ✦");
+    renderAdminPromos();
+  }
 }
