@@ -1107,17 +1107,26 @@ applyFilters();
 });
 document.getElementById("submit-order-btn").addEventListener("click", sendOrder);
 }
-// === ОТПРАВКА ЗАКАЗА ===
 async function sendOrder() {
-let username = document.getElementById("tg-username").value.trim();
-const comment = document.getElementById("order-comment").value.trim();
-if (!username) {
-showToast("Укажите ваш @username в Telegram!", true);
-return;
-}
-if (username.charAt(0) !== "@") {
-username = "@" + username;
-}
+  const submitBtn = document.getElementById("submit-order-btn");
+  if (submitBtn && submitBtn.disabled) return;
+
+  let username = document.getElementById("tg-username").value.trim();
+  const comment = document.getElementById("order-comment").value.trim();
+
+  if (!username) {
+    showToast("Укажите ваш @username в Telegram!", true);
+    return;
+  }
+  if (username.charAt(0) !== "@") {
+    username = "@" + username;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Оформляем заявку... ⏳";
+  }
+
   let total = 0;
   const orderItems = new Array();
   const itemsText = cart.map(function (item, idx) {
@@ -1143,13 +1152,22 @@ username = "@" + username;
 
   const client = getSupabase();
   if (client && currentUser) {
-    await client.from("orders").insert(new Array({
+    const dbRes = await client.from("orders").insert(new Array({
       user_id: currentUser.id,
       tg_username: username,
       comment: comment,
       items: orderItems,
       total: finalTotal
     }));
+
+    if (dbRes.error) {
+      showToast("Ошибка сохранения заказа: " + dbRes.error.message, true);
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Отправить заявку";
+      }
+      return;
+    }
   }
 
   const date = new Date().toLocaleString("ru-RU");
@@ -1157,53 +1175,41 @@ username = "@" + username;
     "📅 Дата: " + date + "\n" +
     "👤 Покупатель: " + username + "\n";
 
-  if (comment) {
-    message += "💬 Комментарий: " + comment + "\n";
-  }
-  if (promoInfo) {
-    message += "🎟️ " + promoInfo + "\n";
-  }
-
+  if (comment) message += "💬 Комментарий: " + comment + "\n";
+  if (promoInfo) message += "🎟️ " + promoInfo + "\n";
   message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + finalTotal + " ₽";
-    if (res.ok) {
-      showToast("Заявка отправлена! Статус можно смотреть в Профиле ✦");
-      cart = new Array();
-      appliedPromo = null;
-      if (document.getElementById("promo-input")) document.getElementById("promo-input").value = "";
-      if (document.getElementById("promo-status-msg")) document.getElementById("promo-status-msg").textContent = "";
-      if (!currentUser) document.getElementById("tg-username").value = "";
-      document.getElementById("order-comment").value = "";
-      saveCart();
-      switchTab(currentUser ? "profile" : "catalog");
-      if (currentUser) loadOrders();
-    }
 
-const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
-try {
-const res = await fetch(apiUrl, {
-method: "POST",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify({
-chat_id: TG_CHAT_ID,
-text: message
-})
-});
-if (res.ok) {
-showToast("Заявка отправлена! Статус можно смотреть в Профиле ✦");
-cart = new Array();
-if (!currentUser) document.getElementById("tg-username").value = "";
-document.getElementById("order-comment").value = "";
-saveCart();
-switchTab(currentUser ? "profile" : "catalog");
-if (currentUser) loadOrders();
-} else {
-const errData = await res.json();
-showToast("TG: " + (errData.description || res.status), true);
+  // Сразу очищаем корзину и переводим в профиль без зависаний
+  cart = new Array();
+  appliedPromo = null;
+  if (document.getElementById("promo-input")) document.getElementById("promo-input").value = "";
+  if (document.getElementById("promo-status-msg")) document.getElementById("promo-status-msg").textContent = "";
+  if (!currentUser) document.getElementById("tg-username").value = "";
+  document.getElementById("order-comment").value = "";
+  saveCart();
+
+  showToast("Заявка оформлена! Статус можно смотреть в Профиле ✦");
+  switchTab(currentUser ? "profile" : "catalog");
+  if (currentUser) loadOrders();
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Отправить заявку";
+  }
+
+  // Отправка дубля в Telegram в фоне (с таймаутом 6 сек)
+  const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
+  const controller = new AbortController();
+  const timeoutId = setTimeout(function () { controller.abort(); }, 6000);
+
+  fetch(apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: controller.signal,
+    body: JSON.stringify({ chat_id: TG_CHAT_ID, text: message })
+  }).catch(function () {}).finally(function () { clearTimeout(timeoutId); });
 }
-} catch (err) {
-showToast("Ошибка сети. Проверьте VPN или интернет.", true);
-}
-}
+
 // === ОБЛАЧНАЯ ЗАГРУЗКА КАТАЛОГА, КАТЕГОРИЙ, АВТОРОВ И ТОВАРОВ ===
 async function loadCatalogFromDB() {
 const client = getSupabase();
