@@ -1,6 +1,6 @@
 // === НАСТРОЙКИ TELEGRAM И SUPABASE ===
-const TG_BOT_TOKEN = "9039429467:AAHMsE_Vg_5eIemda1OjkaFgMC5MMENeYxs";
-const TG_CHAT_ID = "7813898392";
+const TG_BOT_TOKEN = "9297202035:AAG9dNnWbnDEh3RiNigGGDaWBKZwFZVRwPE";
+const TG_CHAT_ID = "5255520067";
 
 const SUPABASE_URL = "https://" + "momorpbzfcafsaxomcuk.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1vbW9ycGJ6ZmNhZnNheG9tY3VrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTYwNTIsImV4cCI6MjExMjg5MjA1Mn0.W18S02KNfMxtmYf7wpKLSnkvqDCaCOBb4J1CqIooOk4";
@@ -1107,6 +1107,7 @@ applyFilters();
 });
 document.getElementById("submit-order-btn").addEventListener("click", sendOrder);
 }
+  // === ОТПРАВКА ЗАКАЗА ===
 async function sendOrder() {
   const submitBtn = document.getElementById("submit-order-btn");
   if (submitBtn && submitBtn.disabled) return;
@@ -1179,7 +1180,6 @@ async function sendOrder() {
   if (promoInfo) message += "🎟️ " + promoInfo + "\n";
   message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + finalTotal + " ₽";
 
-  // Сразу очищаем корзину и переводим в профиль без зависаний
   cart = new Array();
   appliedPromo = null;
   if (document.getElementById("promo-input")) document.getElementById("promo-input").value = "";
@@ -1197,18 +1197,29 @@ async function sendOrder() {
     submitBtn.textContent = "Отправить заявку";
   }
 
-  // Отправка дубля в Telegram в фоне (с таймаутом 6 сек)
-  const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
-  const controller = new AbortController();
-  const timeoutId = setTimeout(function () { controller.abort(); }, 6000);
+  // Отправка дубля в Telegram в фоне
+  const apiUrl = "https://api." + "telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
 
   fetch(apiUrl, {
     method: "POST",
+    keepalive: true,
     headers: { "Content-Type": "application/json" },
-    signal: controller.signal,
-    body: JSON.stringify({ chat_id: TG_CHAT_ID, text: message })
-  }).catch(function () {}).finally(function () { clearTimeout(timeoutId); });
+    body: JSON.stringify({
+      chat_id: TG_CHAT_ID,
+      text: message
+    })
+  })
+    .then(async function (r) {
+      if (!r.ok) {
+        const errData = await r.json();
+        showToast("TG ошибка: " + (errData.description || r.status), true);
+      }
+    })
+    .catch(function () {
+      showToast("TG сеть: нет доступа к api.telegram.org (нужен VPN)", true);
+    });
 }
+
 
 // === ОБЛАЧНАЯ ЗАГРУЗКА КАТАЛОГА, КАТЕГОРИЙ, АВТОРОВ И ТОВАРОВ ===
 async function loadCatalogFromDB() {
