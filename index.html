@@ -228,7 +228,9 @@
           <button class="link-btn" onclick="loadOrders()">↻ Обновить</button>
         </div>
 
-                <!-- Блок управления категориями (только для админа) -->
+                <div id="orders-list-container"></div>
+
+        <!-- Блок управления категориями (только для админа) -->
         <div id="admin-categories-section" class="hidden" style="margin-top: 26px;">
           <div class="section-header">
             <h3 style="font-size: 18px; color: #fff;">Категории (кнопки) 🏷️</h3>
@@ -250,20 +252,14 @@
           <div id="admin-authors-list"></div>
         </div>
 
-          <div class="admin-row" style="margin-bottom: 12px;">
-            <input type="text" id="new-cat-icon" placeholder="Эмодзи (🏷️)" style="max-width: 85px; text-align: center;">
-            <input type="text" id="new-cat-name" placeholder="Название (Стикерпак)">
-            <button class="btn btn-primary" style="padding: 8px 14px; font-size: 13px;" onclick="createCategoryAdmin()">+ Создать</button>
-          </div>
-          <div id="admin-categories-list" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
-        </div>
-                <!-- Блок управления товарами (только для админа) -->
+        <!-- Блок управления товарами (только для админа) -->
         <div id="admin-products-section" class="hidden" style="margin-top: 26px;">
           <div class="section-header">
             <h3 style="font-size: 18px; color: #fff;">Товары магазина 🛍️</h3>
             <button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="openAddProductModal()">+ Добавить товар</button>
           </div>
           <div id="admin-products-list"></div>
+        </div>
         </div>
       </div>
     </main>
