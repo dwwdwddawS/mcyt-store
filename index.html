@@ -228,12 +228,28 @@
           <button class="link-btn" onclick="loadOrders()">↻ Обновить</button>
         </div>
 
-        <div id="orders-list-container"></div>
                 <!-- Блок управления категориями (только для админа) -->
         <div id="admin-categories-section" class="hidden" style="margin-top: 26px;">
           <div class="section-header">
             <h3 style="font-size: 18px; color: #fff;">Категории (кнопки) 🏷️</h3>
           </div>
+          <div class="admin-row" style="margin-bottom: 12px;">
+            <input type="text" id="new-cat-icon" placeholder="Эмодзи (🏷️)" style="max-width: 85px; text-align: center;">
+            <input type="text" id="new-cat-name" placeholder="Название (Стикерпак)">
+            <button class="btn btn-primary" style="padding: 8px 14px; font-size: 13px;" onclick="createCategoryAdmin()">+ Создать</button>
+          </div>
+          <div id="admin-categories-list" style="display: flex; flex-wrap: wrap; gap: 8px;"></div>
+        </div>
+
+        <!-- Блок управления авторами (только для админа) -->
+        <div id="admin-authors-section" class="hidden" style="margin-top: 26px;">
+          <div class="section-header">
+            <h3 style="font-size: 18px; color: #fff;">Авторы (художники) 🎨</h3>
+            <button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="openAddAuthorModal()">+ Добавить автора</button>
+          </div>
+          <div id="admin-authors-list"></div>
+        </div>
+
           <div class="admin-row" style="margin-bottom: 12px;">
             <input type="text" id="new-cat-icon" placeholder="Эмодзи (🏷️)" style="max-width: 85px; text-align: center;">
             <input type="text" id="new-cat-name" placeholder="Название (Стикерпак)">
@@ -416,6 +432,34 @@
       <button class="btn btn-primary btn-full" onclick="createNewProduct()">Опубликовать товар</button>
     </div>
   </div>
+
+    <!-- Модальное окно добавления автора (Админ) -->
+  <div class="modal hidden" id="add-author-modal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeModal('add-author-modal')">✕</button>
+      <h3 style="margin-bottom: 14px; color: #fff;">Новый автор 🎨</h3>
+
+      <div class="form-group">
+        <label>Имя / Ник художника *</label>
+        <input type="text" id="new-author-name" placeholder="Например: Фризз">
+      </div>
+      <div class="form-group">
+        <label>Аватарка художника (из галереи) *</label>
+        <input type="file" id="new-author-avatar" accept="image/*" class="file-input">
+      </div>
+      <div class="form-group">
+        <label>Короткое описание</label>
+        <input type="text" id="new-author-bio" placeholder="Рисую брелоки и значки по DSMP...">
+      </div>
+      <div class="form-group">
+        <label>Ссылка на ТГК или соцсети</label>
+        <input type="text" id="new-author-tg" placeholder="https://t.me">
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="createAuthorAdmin()">Добавить автора</button>
+    </div>
+  </div>
+
 
   <div id="toast" class="toast hidden"></div>
 

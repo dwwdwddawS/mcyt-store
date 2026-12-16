@@ -16,11 +16,14 @@ function getSupabase() {
 
 let currentUser = null;
 let authMode = "login";
+const initialDefaultProducts = products.slice();
+const initialDefaultAuthors = authors.slice();
+
 let storeCategories = new Array(
   { id: 1, name: "Брелок", icon: "🔑" },
   { id: 2, name: "Значок", icon: "📌" }
 );
-const initialDefaultProducts = products.slice();
+
 let cart = JSON.parse(localStorage.getItem("mcyt_cart")) || new Array();
 let favorites = JSON.parse(localStorage.getItem("mcyt_favs")) || new Array();
 
@@ -52,6 +55,7 @@ function checkUrlItem() {
   }
 }
 
+// === АВТОРИЗАЦИЯ И ПРОФИЛЬ ===
 async function initAuth() {
   const client = getSupabase();
   if (!client) return;
@@ -105,7 +109,7 @@ async function handleAuthSubmit() {
     }
 
     currentUser = res.data.user;
-    showToast("Аккаунт успешно создан ");
+    showToast("Аккаунт успешно создан ✦");
     updateProfileUI();
   } else {
     const res = await client.auth.signInWithPassword({
@@ -114,12 +118,12 @@ async function handleAuthSubmit() {
     });
 
     if (res.error) {
-      showToast("Неверный Email или пароль", true);
+       showToast("Ошибка входа: " + res.error.message, true);
       return;
     }
 
     currentUser = res.data.user;
-    showToast("Вы вошли в аккаунт ");
+    showToast("Вы вошли в аккаунт ✦");
     updateProfileUI();
   }
 }
@@ -146,7 +150,7 @@ function updateProfileUI() {
     const isAdmin = currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
     const meta = currentUser.user_metadata || {};
     const userTg = meta.tg_username || "";
-    const defaultNick = userTg ? userTg.replace("@", "") : currentUser.email.split("@")[0];
+    const defaultNick = userTg ? userTg.replace("@", "") : currentUser.email.split("@").at(0);
     const nickname = meta.nickname || defaultNick;
 
     document.getElementById("profile-nickname").textContent = nickname + (isAdmin ? " 👑" : "");
@@ -157,19 +161,19 @@ function updateProfileUI() {
 
     const avatarImg = document.getElementById("profile-avatar-img");
     const avatarPlaceholder = document.getElementById("profile-avatar-placeholder");
-    avatarPlaceholder.textContent = nickname.charAt(0).toUpperCase();
+    if (avatarPlaceholder) avatarPlaceholder.textContent = nickname.charAt(0).toUpperCase();
 
     if (meta.avatar) {
       avatarImg.src = meta.avatar;
       avatarImg.classList.remove("hidden");
-      avatarPlaceholder.classList.add("hidden");
+      if (avatarPlaceholder) avatarPlaceholder.classList.add("hidden");
       avatarImg.onerror = function () {
         avatarImg.classList.add("hidden");
-        avatarPlaceholder.classList.remove("hidden");
+        if (avatarPlaceholder) avatarPlaceholder.classList.remove("hidden");
       };
     } else {
       avatarImg.classList.add("hidden");
-      avatarPlaceholder.classList.remove("hidden");
+      if (avatarPlaceholder) avatarPlaceholder.classList.remove("hidden");
     }
 
     const bannerEl = document.getElementById("profile-banner");
@@ -187,18 +191,26 @@ function updateProfileUI() {
     }
 
     loadOrders();
-    renderAdminProducts();
     renderAdminCategories();
-    
+    renderAdminAuthors();
+    renderAdminProducts();
   } else {
     authSection.classList.remove("hidden");
     dashboard.classList.add("hidden");
     if (cartHint) cartHint.classList.remove("hidden");
     navLabel.textContent = "Профиль";
+
     const adminProdSec = document.getElementById("admin-products-section");
     if (adminProdSec) adminProdSec.classList.add("hidden");
+
+    const adminCatSec = document.getElementById("admin-categories-section");
+    if (adminCatSec) adminCatSec.classList.add("hidden");
+
+    const adminAuthSec = document.getElementById("admin-authors-section");
+    if (adminAuthSec) adminAuthSec.classList.add("hidden");
   }
 }
+
 function openEditProfileModal() {
   if (!currentUser) return;
   const meta = currentUser.user_metadata || {};
@@ -210,7 +222,6 @@ function openEditProfileModal() {
   document.getElementById("edit-profile-modal").classList.remove("hidden");
 }
 
-// Сжатие картинки перед загрузкой (чтобы быстро грузилось с телефона)
 function compressImage(file, maxWidth) {
   return new Promise(function (resolve) {
     const reader = new FileReader();
@@ -232,26 +243,36 @@ function compressImage(file, maxWidth) {
           resolve(blob);
         }, "image/jpeg", 0.82);
       };
+      img.onerror = function () { resolve(null); };
       img.src = e.target.result;
     };
+    reader.onerror = function () { resolve(null); };
     reader.readAsDataURL(file);
   });
 }
 
-async function uploadProfileImage(file, folderName, maxWidth) {
-  const client = getSupabase();
-  const compressedBlob = await compressImage(file, maxWidth);
-  const filePath = folderName + "/" + currentUser.id + "_" + Date.now() + ".jpg";
+async function uploadStorageFile(file, folderName, maxWidth) {
+  const sb = getSupabase();
+  let fileToUpload = file;
+  let ext = "jpg";
 
-  const uploadRes = await client.storage
+  const compressedBlob = await compressImage(file, maxWidth);
+  if (compressedBlob) {
+    fileToUpload = compressedBlob;
+  } else {
+    ext = file.name.split(".").pop() || "jpg";
+  }
+
+  const filePath = folderName + "/" + currentUser.id + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000) + "." + ext;
+  const uploadRes = await sb.storage
     .from("avatars")
-    .upload(filePath, compressedBlob, { contentType: "image/jpeg", upsert: true });
+    .upload(filePath, fileToUpload, { contentType: fileToUpload.type || "image/jpeg", upsert: true });
 
   if (uploadRes.error) {
     throw uploadRes.error;
   }
 
-  const urlRes = client.storage.from("avatars").getPublicUrl(filePath);
+  const urlRes = sb.storage.from("avatars").getPublicUrl(filePath);
   return urlRes.data.publicUrl;
 }
 
@@ -260,236 +281,200 @@ async function saveProfileChanges() {
   if (!client || !currentUser) return;
 
   const meta = currentUser.user_metadata || {};
-  const nickname = document.getElementById("edit-nickname").value.trim();
-  let tg = document.getElementById("edit-tg").value.trim();
-  const bio = document.getElementById("edit-bio").value.trim();
-
-  if (tg && tg.charAt(0) !== "@") tg = "@" + tg;
-
-  let avatarUrl = meta.avatar || "";
-  let bannerUrl = meta.banner || "";
-
-  const avatarFile = document.getElementById("edit-avatar-file").files.item(0);
-  const bannerFile = document.getElementById("edit-banner-file").files.item(0);
-
-  try {
-    if (avatarFile || bannerFile) {
-      showToast("Загружаем изображения... ⏳");
-    }
-    if (avatarFile) {
-      avatarUrl = await uploadProfileImage(avatarFile, "pfp", 300);
-    }
-    if (bannerFile) {
-      bannerUrl = await uploadProfileImage(bannerFile, "banners", 900);
-    }
-
-    const res = await client.auth.updateUser({
-      data: {
-        nickname: nickname,
-        tg_username: tg,
-        avatar: avatarUrl,
-        banner: bannerUrl,
-        bio: bio
-      }
-    });
-
-    if (res.error) {
-      showToast("Ошибка сохранения: " + res.error.message, true);
-    } else {
-      currentUser = res.data.user;
-      closeModal("edit-profile-modal");
-      updateProfileUI();
-      showToast("Профиль обновлён ✦");
-    }
-  } catch (err) {
-    showToast("Ошибка загрузки фото: " + (err.message || "попробуйте другое фото"), true);
-  }
+const nickname = document.getElementById("edit-nickname").value.trim();
+let tg = document.getElementById("edit-tg").value.trim();
+const bio = document.getElementById("edit-bio").value.trim();
+if (tg && tg.charAt(0) !== "@") tg = "@" + tg;
+let avatarUrl = meta.avatar || "";
+let bannerUrl = meta.banner || "";
+const avatarFile = document.getElementById("edit-avatar-file").files.item(0);
+const bannerFile = document.getElementById("edit-banner-file").files.item(0);
+try {
+if (avatarFile || bannerFile) {
+showToast("Загружаем изображения... ⏳");
 }
-
+if (avatarFile) {
+avatarUrl = await uploadStorageFile(avatarFile, "pfp", 300);
+}
+if (bannerFile) {
+bannerUrl = await uploadStorageFile(bannerFile, "banners", 900);
+}
+const res = await client.auth.updateUser({
+data: {
+nickname: nickname,
+tg_username: tg,
+avatar: avatarUrl,
+banner: bannerUrl,
+bio: bio
+}
+});
+if (res.error) {
+showToast("Ошибка сохранения: " + res.error.message, true);
+} else {
+currentUser = res.data.user;
+closeModal("edit-profile-modal");
+updateProfileUI();
+showToast("Профиль обновлён ✦");
+}
+} catch (err) {
+showToast("Ошибка загрузки фото: " + (err.message || err), true);
+}
+}
+// === ЗАКАЗЫ ===
 async function loadOrders() {
-  const client = getSupabase();
-  if (!client || !currentUser) return;
-  const container = document.getElementById("orders-list-container");
-  container.innerHTML = "";
-
-  const loadingEl = document.createElement("div");
-  loadingEl.className = "empty-state";
-  loadingEl.textContent = "Загрузка заказов...";
-  container.appendChild(loadingEl);
-
-  const res = await client
-    .from("orders")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  container.innerHTML = "";
-
-  if (res.error) {
-    const errEl = document.createElement("div");
-    errEl.className = "empty-state";
-    errEl.textContent = "Ошибка базы: " + res.error.message;
-    container.appendChild(errEl);
-    return;
-  }
-
-  const orders = res.data;
-  const statOrders = document.getElementById("stat-orders-count");
-  if (statOrders) statOrders.textContent = orders ? orders.length : 0;
-  if (!orders || orders.length === 0) {
-    const emptyEl = document.createElement("div");
-    emptyEl.className = "empty-state";
-    emptyEl.textContent = "Заказов пока нет 📦";
-    container.appendChild(emptyEl);
-    return;
-  }
-  const isAdmin = currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-  orders.forEach(function (order) {
-    const card = document.createElement("div");
-    card.className = "order-card";
-
-    const header = document.createElement("div");
-    header.className = "order-header";
-
-    const dateSpan = document.createElement("span");
-    dateSpan.className = "order-date";
-    dateSpan.textContent = "Заказ №" + order.id + " • " + new Date(order.created_at).toLocaleString("ru-RU");
-
-    const statusBadge = document.createElement("span");
-    statusBadge.className = "order-status";
-    statusBadge.textContent = order.status;
-
-    header.appendChild(dateSpan);
-    header.appendChild(statusBadge);
-
-    const itemsDiv = document.createElement("div");
-    itemsDiv.className = "order-items-list";
-    const itemsArr = Array.isArray(order.items) ? order.items : new Array();
-
-    itemsArr.forEach(function (it) {
-      const line = document.createElement("div");
-      line.textContent = "• " + it.title + " (" + it.count + " шт.) — " + (it.price * it.count) + " ₽";
-      itemsDiv.appendChild(line);
-    });
-
-    if (isAdmin) {
-      const buyerLine = document.createElement("div");
-      buyerLine.style.color = "#22c55e";
-      buyerLine.textContent = "Покупатель: " + order.tg_username;
-      itemsDiv.appendChild(buyerLine);
-    }
-    if (order.comment) {
-      const commLine = document.createElement("div");
-      commLine.style.color = "#9ca3af";
-      commLine.textContent = "Комментарий: " + order.comment;
-      itemsDiv.appendChild(commLine);
-    }
-    if (order.track_number) {
-      const trackLine = document.createElement("div");
-      trackLine.style.cssText = "color: #4ade80; font-weight: bold;";
-      trackLine.textContent = "Трек-номер: " + order.track_number;
-      itemsDiv.appendChild(trackLine);
-    }
-
-    const footer = document.createElement("div");
-    footer.className = "order-footer";
-
-    const lbl = document.createElement("span");
-    lbl.textContent = "Итого:";
-    const sumVal = document.createElement("span");
-    sumVal.style.color = "#22c55e";
-    sumVal.textContent = order.total + " ₽";
-
-    footer.appendChild(lbl);
-    footer.appendChild(sumVal);
-
-    card.appendChild(header);
-    card.appendChild(itemsDiv);
-    card.appendChild(footer);
-
-    if (isAdmin) {
-      const adminBox = document.createElement("div");
-      adminBox.className = "admin-controls";
-
-      const row = document.createElement("div");
-      row.className = "admin-row";
-
-      const statusSelect = document.createElement("select");
-      const statuses = new Array("Ожидает подтверждения", "Принято", "Оплачено", "В печати", "Отправлено", "Отменено");
-      statuses.forEach(function (st) {
-        const opt = document.createElement("option");
-        opt.value = st;
-        opt.textContent = st;
-        if (order.status === st) opt.selected = true;
-        statusSelect.appendChild(opt);
-      });
-
-      const trackInput = document.createElement("input");
-      trackInput.type = "text";
-      trackInput.placeholder = "Трек-номер";
-      trackInput.value = order.track_number || "";
-
-      const saveBtn = document.createElement("button");
-      saveBtn.className = "btn btn-primary";
-      saveBtn.style.cssText = "padding: 8px 12px; font-size: 12px;";
-      saveBtn.textContent = "ОК";
-      saveBtn.onclick = function () {
-        updateOrderAdmin(order.id, statusSelect.value, trackInput.value.trim());
-      };
-
-      const delBtn = document.createElement("button");
-      delBtn.className = "btn btn-outline";
-      delBtn.style.cssText = "padding: 8px 10px; font-size: 12px; border-color: #f43f5e; color: #f43f5e;";
-      delBtn.title = "Удалить заявку";
-      delBtn.textContent = "🗑️";
-      delBtn.onclick = function () {
-        deleteOrderAdmin(order.id);
-      };
-
-      row.appendChild(statusSelect);
-      row.appendChild(trackInput);
-      row.appendChild(saveBtn);
-      row.appendChild(delBtn);
-      adminBox.appendChild(row);
-      card.appendChild(adminBox);
-    }
-
-    container.appendChild(card);
-  });
+const client = getSupabase();
+if (!client || !currentUser) return;
+const container = document.getElementById("orders-list-container");
+container.innerHTML = "";
+const loadingEl = document.createElement("div");
+loadingEl.className = "empty-state";
+loadingEl.textContent = "Загрузка заказов...";
+container.appendChild(loadingEl);
+const res = await client
+.from("orders")
+.select("*")
+.order("created_at", { ascending: false });
+container.innerHTML = "";
+if (res.error) {
+const errEl = document.createElement("div");
+errEl.className = "empty-state";
+errEl.textContent = "Ошибка базы: " + res.error.message;
+container.appendChild(errEl);
+return;
+}
+const orders = res.data;
+const statOrders = document.getElementById("stat-orders-count");
+if (statOrders) statOrders.textContent = orders ? orders.length : 0;
+if (!orders || orders.length === 0) {
+const emptyEl = document.createElement("div");
+emptyEl.className = "empty-state";
+emptyEl.textContent = "Заказов пока нет 📦";
+container.appendChild(emptyEl);
+return;
+}
+const isAdmin = currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+orders.forEach(function (order) {
+const card = document.createElement("div");
+card.className = "order-card";
+const header = document.createElement("div");
+header.className = "order-header";
+const dateSpan = document.createElement("span");
+dateSpan.className = "order-date";
+dateSpan.textContent = "Заказ №" + order.id + " • " + new Date(order.created_at).toLocaleString("ru-RU");
+const statusBadge = document.createElement("span");
+statusBadge.className = "order-status";
+statusBadge.textContent = order.status;
+header.appendChild(dateSpan);
+header.appendChild(statusBadge);
+const itemsDiv = document.createElement("div");
+itemsDiv.className = "order-items-list";
+const itemsArr = Array.isArray(order.items) ? order.items : new Array();
+itemsArr.forEach(function (it) {
+const line = document.createElement("div");
+line.textContent = "• " + it.title + " (" + it.count + " шт.) — " + (it.price * it.count) + " ₽";
+itemsDiv.appendChild(line);
+});
+if (isAdmin) {
+const buyerLine = document.createElement("div");
+buyerLine.style.color = "#22c55e";
+buyerLine.textContent = "Покупатель: " + order.tg_username;
+itemsDiv.appendChild(buyerLine);
+}
+if (order.comment) {
+const commLine = document.createElement("div");
+commLine.style.color = "#9ca3af";
+commLine.textContent = "Комментарий: " + order.comment;
+itemsDiv.appendChild(commLine);
+}
+if (order.track_number) {
+const trackLine = document.createElement("div");
+trackLine.style.cssText = "color: #4ade80; font-weight: bold;";
+trackLine.textContent = "Трек-номер: " + order.track_number;
+itemsDiv.appendChild(trackLine);
+}
+const footer = document.createElement("div");
+footer.className = "order-footer";
+const lbl = document.createElement("span");
+lbl.textContent = "Итого:";
+const sumVal = document.createElement("span");
+sumVal.style.color = "#22c55e";
+sumVal.textContent = order.total + " ₽";
+footer.appendChild(lbl);
+footer.appendChild(sumVal);
+card.appendChild(header);
+card.appendChild(itemsDiv);
+card.appendChild(footer);
+if (isAdmin) {
+const adminBox = document.createElement("div");
+adminBox.className = "admin-controls";
+const row = document.createElement("div");
+row.className = "admin-row";
+const statusSelect = document.createElement("select");
+const statuses = new Array("Ожидает подтверждения", "Принято", "Оплачено", "В печати", "Отправлено", "Отменено");
+statuses.forEach(function (st) {
+const opt = document.createElement("option");
+opt.value = st;
+opt.textContent = st;
+if (order.status === st) opt.selected = true;
+statusSelect.appendChild(opt);
+});
+const trackInput = document.createElement("input");
+trackInput.type = "text";
+trackInput.placeholder = "Трек-номер";
+trackInput.value = order.track_number || "";
+const saveBtn = document.createElement("button");
+saveBtn.className = "btn btn-primary";
+saveBtn.style.cssText = "padding: 8px 10px; font-size: 12px;";
+saveBtn.textContent = "ОК";
+saveBtn.onclick = function () {
+updateOrderAdmin(order.id, statusSelect.value, trackInput.value.trim());
+};
+const delBtn = document.createElement("button");
+delBtn.className = "btn btn-outline";
+delBtn.style.cssText = "padding: 8px 10px; font-size: 12px; border-color: #f43f5e; color: #f43f5e;";
+delBtn.textContent = "🗑️";
+delBtn.onclick = function () {
+deleteOrderAdmin(order.id);
+};
+row.appendChild(statusSelect);
+row.appendChild(trackInput);
+row.appendChild(saveBtn);
+row.appendChild(delBtn);
+adminBox.appendChild(row);
+card.appendChild(adminBox);
+}
+container.appendChild(card);
+});
 }
 async function updateOrderAdmin(orderId, newStatus, newTrack) {
-  const client = getSupabase();
-  if (!client) return;
-  const res = await client
-    .from("orders")
-    .update({ status: newStatus, track_number: newTrack })
-    .eq("id", orderId);
-
-  if (res.error) {
-    showToast("Ошибка обновления заказа", true);
-  } else {
-    showToast("Статус заказа №" + orderId + " обновлён ");
-    loadOrders();
-  }
+const client = getSupabase();
+if (!client) return;
+const res = await client
+.from("orders")
+.update({ status: newStatus, track_number: newTrack })
+.eq("id", orderId);
+if (res.error) {
+showToast("Ошибка обновления заказа", true);
+} else {
+showToast("Статус заказа №" + orderId + " обновлён ✦");
+loadOrders();
+}
 }
 async function deleteOrderAdmin(orderId) {
-  if (!confirm("Точно удалить заказ №" + orderId + "?")) return;
-  const client = getSupabase();
-  if (!client) return;
-
-  const res = await client
-    .from("orders")
-    .delete()
-    .eq("id", orderId);
-
-  if (res.error) {
-    showToast("Ошибка удаления заказа", true);
-  } else {
-    showToast("Заказ №" + orderId + " удалён ✦");
-    loadOrders();
-  }
+if (!confirm("Точно удалить заказ №" + orderId + "?")) return;
+const client = getSupabase();
+if (!client) return;
+const res = await client
+.from("orders")
+.delete()
+.eq("id", orderId);
+if (res.error) {
+showToast("Ошибка удаления заказа", true);
+} else {
+showToast("Заказ №" + orderId + " удалён ✦");
+loadOrders();
 }
-
+}// === КАТАЛОГ, ФИЛЬТРЫ, АВТОРЫ И FAQ ===
 function initFilters() {
   const authorSelect = document.getElementById("filter-author");
   authors.forEach(function (a) {
@@ -532,43 +517,6 @@ function initFilters() {
   renderCategoryChips();
 }
 
-
-function selectCategoryChip(category) {
-  document.getElementById("filter-category").value = category;
-  applyFilters();
-
-  const catalogHeader = document.querySelector("#tab-catalog .section-header");
-  if (catalogHeader) {
-    catalogHeader.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-}
-  const fandoms = Array.from(new Set(products.map(function (p) { return p.fandom; })));
-  const fandomSelect = document.getElementById("filter-fandom");
-  fandoms.forEach(function (f) {
-    const opt = document.createElement("option");
-    opt.value = f;
-    opt.textContent = f;
-    fandomSelect.appendChild(opt);
-  });
-
-  const categories = Array.from(new Set(products.map(function (p) { return p.category; })));
-  const catSelect = document.getElementById("filter-category");
-  categories.forEach(function (c) {
-    const opt = document.createElement("option");
-    opt.value = c;
-    opt.textContent = c;
-    catSelect.appendChild(opt);
-  });
-
-  const materials = Array.from(new Set(products.map(function (p) { return p.material; })));
-  const matSelect = document.getElementById("filter-material");
-  materials.forEach(function (m) {
-    const opt = document.createElement("option");
-    opt.value = m;
-    opt.textContent = m;
-    matSelect.appendChild(opt);
-  });
-
 function getAuthorName(authorId) {
   const author = authors.find(function (a) { return a.id === authorId; });
   return author ? author.name : "Автор";
@@ -585,7 +533,7 @@ function renderProducts(list, containerId) {
   if (list.length === 0) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "Ничего не найдено . Попробуйте изменить фильтры";
+    empty.textContent = "Ничего не найдено ✦ Попробуйте изменить фильтры";
     grid.appendChild(empty);
     return;
   }
@@ -606,7 +554,7 @@ function renderProducts(list, containerId) {
     img.src = item.image;
     img.alt = item.title;
     img.onerror = function () {
-      this.src = "https://" + "https://placeholder.com";
+      this.src = "https://" + "via.placeholder.com/300x300/132a1c/22c55e?text=MCYT.store";
     };
 
     const tag = document.createElement("span");
@@ -711,7 +659,7 @@ function renderAuthors() {
     img.src = a.avatar;
     img.alt = a.name;
     img.onerror = function () {
-      this.src = "https://" + "https://placeholder.com🎨";
+      this.src = "https://" + "via.placeholder.com/100x100/132a1c/22c55e?text=🎨";
     };
 
     const info = document.createElement("div");
@@ -834,14 +782,14 @@ function toggleFavorite(id) {
   } else {
     favorites.push(id);
   }
-localStorage.setItem("mcyt_favs", JSON.stringify(favorites));
-applyFilters();
-renderFavorites();
-updateBadges();
+  localStorage.setItem("mcyt_favs", JSON.stringify(favorites));
+  applyFilters();
+  renderFavorites();
+  updateBadges();
 }
+
 function renderFavorites() {
-const favProducts = products.filter(function (p) { return favorites.indexOf(p.id) !== -1; });
-renderProducts(favProducts, "favorites-grid");
+  const favProducts = products.filter(function (p) { return favorites.indexOf(p.id) !== -1; });renderProducts(favProducts, "favorites-grid");
 }
 function addToCart(id) {
 const existing = cart.find(function (item) { return item.id === id; });
@@ -851,7 +799,7 @@ existing.count += 1;
 cart.push({ id: id, count: 1 });
 }
 saveCart();
-showToast("Товар добавлен в корзину ");
+showToast("Товар добавлен в корзину ✦");
 }
 function changeQty(id, delta) {
 const item = cart.find(function (i) { return i.id === id; });
@@ -950,45 +898,37 @@ imgWrap.appendChild(img);
 imgWrap.appendChild(tag);
 imgWrap.appendChild(glare);
 imgWrap.appendChild(autoShine);
-  const photos = Array.isArray(p.images) && p.images.length > 0 ? p.images : new Array(p.image);
-  let currentPhotoIdx = 0;
-
-  if (photos.length > 1) {
-    const prevBtn = document.createElement("button");
-    prevBtn.className = "gallery-nav-btn gallery-prev";
-    prevBtn.textContent = "‹";
-
-    const nextBtn = document.createElement("button");
-    nextBtn.className = "gallery-nav-btn gallery-next";
-    nextBtn.textContent = "›";
-
-    const dotsBox = document.createElement("div");
-    dotsBox.className = "gallery-dots";
-
-    const dotEls = new Array();
-    photos.forEach(function (_, idx) {
-      const d = document.createElement("span");
-      d.className = idx === 0 ? "gallery-dot active" : "gallery-dot";
-      dotsBox.appendChild(d);
-      dotEls.push(d);
-    });
-
-    function updateSlide(newIdx) {
-      currentPhotoIdx = (newIdx + photos.length) % photos.length;
-      img.src = photos.at(currentPhotoIdx);
-      dotEls.forEach(function (dot, idx) {
-        dot.classList.toggle("active", idx === currentPhotoIdx);
-      });
-    }
-
-    prevBtn.onclick = function (e) { e.stopPropagation(); updateSlide(currentPhotoIdx - 1); };
-    nextBtn.onclick = function (e) { e.stopPropagation(); updateSlide(currentPhotoIdx + 1); };
-
-    imgWrap.appendChild(prevBtn);
-    imgWrap.appendChild(nextBtn);
-    imgWrap.appendChild(dotsBox);
-  }
-
+const photos = Array.isArray(p.images) && p.images.length > 0 ? p.images : new Array(p.image);
+let currentPhotoIdx = 0;
+if (photos.length > 1) {
+const prevBtn = document.createElement("button");
+prevBtn.className = "gallery-nav-btn gallery-prev";
+prevBtn.textContent = "‹";
+const nextBtn = document.createElement("button");
+nextBtn.className = "gallery-nav-btn gallery-next";
+nextBtn.textContent = "›";
+const dotsBox = document.createElement("div");
+dotsBox.className = "gallery-dots";
+const dotEls = new Array();
+photos.forEach(function (_, idx) {
+const d = document.createElement("span");
+d.className = idx === 0 ? "gallery-dot active" : "gallery-dot";
+dotsBox.appendChild(d);
+dotEls.push(d);
+});
+function updateSlide(newIdx) {
+currentPhotoIdx = (newIdx + photos.length) % photos.length;
+img.src = photos.at(currentPhotoIdx);
+dotEls.forEach(function (dot, idx) {
+dot.classList.toggle("active", idx === currentPhotoIdx);
+});
+}
+prevBtn.onclick = function (e) { e.stopPropagation(); updateSlide(currentPhotoIdx - 1); };
+nextBtn.onclick = function (e) { e.stopPropagation(); updateSlide(currentPhotoIdx + 1); };
+imgWrap.appendChild(prevBtn);
+imgWrap.appendChild(nextBtn);
+imgWrap.appendChild(dotsBox);
+}
 function handleMove(clientX, clientY) {
 const rect = imgWrap.getBoundingClientRect();
 const x = clientX - rect.left;
@@ -1064,7 +1004,7 @@ const baseUrl = window.location.origin + window.location.pathname;
 const shareUrl = baseUrl + "?item=" + product.id;
 if (navigator.clipboard && navigator.clipboard.writeText) {
 navigator.clipboard.writeText(shareUrl).then(function () {
-showToast("Ссылка на «" + product.title + "» скопирована ");
+showToast("Ссылка на «" + product.title + "» скопирована ✦");
 }).catch(function () {
 fallbackCopy(shareUrl, product.title);
 });
@@ -1079,7 +1019,7 @@ document.body.appendChild(tempInput);
 tempInput.select();
 document.execCommand("copy");
 document.body.removeChild(tempInput);
-showToast("Ссылка на «" + title + "» скопирована ");
+showToast("Ссылка на «" + title + "» скопирована ✦");
 }
 function closeModal(modalId) {
 document.getElementById(modalId).classList.add("hidden");
@@ -1113,18 +1053,6 @@ if (navBtn) navBtn.classList.add("active");
 window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function setupEventListeners() {
-document.querySelectorAll(".chip").forEach(function (chip) {
-chip.addEventListener("click", function () {
-document.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("active"); });
-chip.classList.add("active");
-document.getElementById("filter-category").value = chip.dataset.category;
-applyFilters();
-const catalogHeader = document.querySelector("#tab-catalog .section-header");
-if (catalogHeader) {
-catalogHeader.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-});
-});
 document.getElementById("search-btn").addEventListener("click", applyFilters);
 document.getElementById("search-input").addEventListener("input", applyFilters);
 const filterIds = new Array("filter-author", "filter-fandom", "filter-category", "filter-material", "sort-price");
@@ -1138,12 +1066,12 @@ resetIds.forEach(function (id) {
 document.getElementById(id).value = "all";
 });
 document.getElementById("sort-price").value = "default";
-document.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("active"); });
-document.querySelector('.chip[data-category="all"]').classList.add("active");
+renderCategoryChips();
 applyFilters();
 });
 document.getElementById("submit-order-btn").addEventListener("click", sendOrder);
 }
+// === ОТПРАВКА ЗАКАЗА ===
 async function sendOrder() {
 let username = document.getElementById("tg-username").value.trim();
 const comment = document.getElementById("order-comment").value.trim();
@@ -1173,30 +1101,26 @@ items: orderItems,
 total: total
 }));
 }
-  const date = new Date().toLocaleString("ru-RU");
-  let message = "🛍 Новый заказ в MCYT.store!\n" +
-    "📅 Дата: " + date + "\n" +
-    "👤 Покупатель: " + username + "\n";
-
-  if (comment) {
-    message += "💬 Комментарий: " + comment + "\n";
-  }
-
-  message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + total + " ₽";
-
-  const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
-
-  try {
-    const res = await fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: TG_CHAT_ID,
-        text: message
-      })
-    });
+const date = new Date().toLocaleString("ru-RU");
+let message = "🛍 Новый заказ в MCYT.store!\n" +
+"📅 Дата: " + date + "\n" +
+"👤 Покупатель: " + username + "\n";
+if (comment) {
+message += "💬 Комментарий: " + comment + "\n";
+}
+message += "\nСостав заказа:\n" + itemsText + "\n\n💰 Итого: " + total + " ₽";
+const apiUrl = "https://" + "api.telegram.org/bot" + TG_BOT_TOKEN + "/sendMessage";
+try {
+const res = await fetch(apiUrl, {
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({
+chat_id: TG_CHAT_ID,
+text: message
+})
+});
 if (res.ok) {
-showToast("Заявка отправлена! Статус можно смотреть в Профиле ");
+showToast("Заявка отправлена! Статус можно смотреть в Профиле ✦");
 cart = new Array();
 if (!currentUser) document.getElementById("tg-username").value = "";
 document.getElementById("order-comment").value = "";
@@ -1211,405 +1135,518 @@ showToast("TG: " + (errData.description || res.status), true);
 showToast("Ошибка сети. Проверьте VPN или интернет.", true);
 }
 }
-// === УПРАВЛЕНИЕ ТОВАРАМИ (БАЗА + АДМИНКА) ===
+// === ОБЛАЧНАЯ ЗАГРУЗКА КАТАЛОГА, КАТЕГОРИЙ, АВТОРОВ И ТОВАРОВ ===
 async function loadCatalogFromDB() {
-  const client = getSupabase();
-  if (client) {
-    const catRes = await client.from("categories").select("*").order("id", { ascending: true });
-    if (!catRes.error && catRes.data && catRes.data.length > 0) {
-      storeCategories = catRes.data;
-    }
-
-    const res = await client.from("products").select("*").order("id", { ascending: true });
-    if (!res.error && res.data && res.data.length > 0) {
-      products.length = 0;
-      res.data.forEach(function (row) {
-        products.push({
-          id: row.id,
-          title: row.title,
-          authorId: row.author_id,
-          fandom: row.fandom,
-          category: row.category,
-          material: row.material,
-          price: row.price,
-          status: row.status,
-          image: row.image,
-          images: Array.isArray(row.images) && row.images.length > 0 ? row.images : new Array(row.image),
-          description: row.description
-        });
-      });
-    }
-  }
-  resetFilterDropdowns();
-  initFilters();
-  renderProducts(products, "products-grid");
-  renderFavorites();
-  renderCart();
-  updateBadges();
+const client = getSupabase();
+if (client) {
+const catRes = await client.from("categories").select("*").order("id", { ascending: true });
+if (!catRes.error && catRes.data && catRes.data.length > 0) {
+storeCategories = catRes.data;
 }
-
+const authRes = await client.from("authors").select("*").order("name", { ascending: true });
+if (!authRes.error && authRes.data && authRes.data.length > 0) {
+authors.length = 0;
+authRes.data.forEach(function (row) {
+authors.push({
+id: row.id,
+name: row.name,
+avatar: row.avatar,
+bio: row.bio || "",
+tg: row.tg || "#"
+});
+});
+}
+const res = await client.from("products").select("*").order("id", { ascending: true });
+if (!res.error && res.data && res.data.length > 0) {
+products.length = 0;
+res.data.forEach(function (row) {
+products.push({
+id: row.id,
+title: row.title,
+authorId: row.author_id,
+fandom: row.fandom,
+category: row.category,
+material: row.material,
+price: row.price,
+status: row.status,
+image: row.image,
+images: Array.isArray(row.images) && row.images.length > 0 ? row.images : new Array(row.image),
+description: row.description
+});
+});
+}
+}
+resetFilterDropdowns();
+initFilters();
+renderAuthors();
+renderProducts(products, "products-grid");
+renderFavorites();
+renderCart();
+updateBadges();
+}
 function resetFilterDropdowns() {
-  const map = {
-    "filter-author": "Все авторы",
-    "filter-fandom": "Все фандомы",
-    "filter-category": "Все категории",
-    "filter-material": "Все материалы"
-  };
-  Object.keys(map).forEach(function (id) {
-    const el = document.getElementById(id);
-    if (el) {
-      el.innerHTML = "";
-      const def = document.createElement("option");
-      def.value = "all";
-      def.textContent = map[id];
-      el.appendChild(def);
-    }
-  });
+const map = {
+"filter-author": "Все авторы",
+"filter-fandom": "Все фандомы",
+"filter-category": "Все категории",
+"filter-material": "Все материалы"
+};
+Object.keys(map).forEach(function (id) {
+const el = document.getElementById(id);
+if (el) {
+el.innerHTML = "";
+const def = document.createElement("option");
+def.value = "all";
+def.textContent = map[id];
+el.appendChild(def);
 }
-// === УПРАВЛЕНИЕ КАТЕГОРИЯМИ И КНОПКАМИ ===
+});
+}
 function renderCategoryChips() {
-  const container = document.getElementById("quick-categories");
-  if (!container) return;
-
-  const currentActive = document.getElementById("filter-category").value || "all";
-  container.innerHTML = "";
-
-  const allBtn = document.createElement("button");
-  allBtn.className = currentActive === "all" ? "chip active" : "chip";
-  allBtn.dataset.category = "all";
-  allBtn.textContent = "✨ Весь мерч";
-  allBtn.onclick = function () { selectCategoryChip("all"); };
-  container.appendChild(allBtn);
-
-  storeCategories.forEach(function (cat) {
-    const btn = document.createElement("button");
-    btn.className = currentActive === cat.name ? "chip active" : "chip";
-    btn.dataset.category = cat.name;
-    btn.textContent = (cat.icon || "✦") + " " + cat.name;
-    btn.onclick = function () { selectCategoryChip(cat.name); };
-    container.appendChild(btn);
-  });
+const container = document.getElementById("quick-categories");
+if (!container) return;
+const currentActive = document.getElementById("filter-category").value || "all";
+container.innerHTML = "";
+const allBtn = document.createElement("button");
+allBtn.className = currentActive === "all" ? "chip active" : "chip";
+allBtn.dataset.category = "all";
+allBtn.textContent = "✨ Весь мерч";
+allBtn.onclick = function () { selectCategoryChip("all"); };
+container.appendChild(allBtn);
+storeCategories.forEach(function (cat) {
+const btn = document.createElement("button");
+btn.className = currentActive === cat.name ? "chip active" : "chip";
+btn.dataset.category = cat.name;
+btn.textContent = (cat.icon || "✦") + " " + cat.name;
+btn.onclick = function () { selectCategoryChip(cat.name); };
+container.appendChild(btn);
+});
 }
-
 function selectCategoryChip(category) {
-  document.querySelectorAll(".chip").forEach(function (c) {
-    c.classList.toggle("active", c.dataset.category === category);
-  });
-  document.getElementById("filter-category").value = category;
-  applyFilters();
-
-  const catalogHeader = document.querySelector("#tab-catalog .section-header");
-  if (catalogHeader) {
-    catalogHeader.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+document.querySelectorAll(".chip").forEach(function (c) {
+c.classList.toggle("active", c.dataset.category === category);
+});
+document.getElementById("filter-category").value = category;
+applyFilters();
+const catalogHeader = document.querySelector("#tab-catalog .section-header");
+if (catalogHeader) {
+catalogHeader.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-
+}
 function renderAdminCategories() {
-  const section = document.getElementById("admin-categories-section");
-  const list = document.getElementById("admin-categories-list");
-  if (!section || !list) return;
-
-  const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-  section.classList.toggle("hidden", !isAdmin);
-  if (!isAdmin) return;
-
-  list.innerHTML = "";
-
-  storeCategories.forEach(function (cat) {
-    const pill = document.createElement("div");
-    pill.style.cssText = "background:#151b23; border:1px solid #222a35; border-radius:20px; padding:6px 12px; display:flex; align-items:center; gap:8px; font-size:13px; color:#fff;";
-
-    const label = document.createElement("span");
-    label.textContent = (cat.icon || "✦") + " " + cat.name;
-
-    const delBtn = document.createElement("button");
-    delBtn.style.cssText = "background:none; border:none; color:#f43f5e; font-weight:700; cursor:pointer; font-size:13px;";
-    delBtn.textContent = "✕";
-    delBtn.title = "Удалить категорию";
-    delBtn.onclick = function () { deleteCategoryAdmin(cat.id, cat.name); };
-
-    pill.appendChild(label);
-    pill.appendChild(delBtn);
-    list.appendChild(pill);
-  });
+const section = document.getElementById("admin-categories-section");
+const list = document.getElementById("admin-categories-list");
+if (!section || !list) return;
+const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+section.classList.toggle("hidden", !isAdmin);
+if (!isAdmin) return;
+list.innerHTML = "";
+storeCategories.forEach(function (cat) {
+const pill = document.createElement("div");
+pill.style.cssText = "background:#151b23; border:1px solid #222a35; border-radius:20px; padding:6px 12px; display:flex; align-items:center; gap:8px; font-size:13px; color:#fff;";
+const label = document.createElement("span");
+label.textContent = (cat.icon || "✦") + " " + cat.name;
+const delBtn = document.createElement("button");
+delBtn.style.cssText = "background:none; border:none; color:#f43f5e; font-weight:700; cursor:pointer; font-size:13px;";
+delBtn.textContent = "✕";
+delBtn.onclick = function () { deleteCategoryAdmin(cat.id, cat.name); };
+pill.appendChild(label);
+pill.appendChild(delBtn);
+list.appendChild(pill);
+});
 }
-
 async function createCategoryAdmin() {
-  const client = getSupabase();
-  if (!client) return;
-
-  const icon = document.getElementById("new-cat-icon").value.trim() || "✦";
-  const name = document.getElementById("new-cat-name").value.trim();
-
-  if (!name) {
-    showToast("Введите название категории!", true);
-    return;
-  }
-
-  const res = await client.from("categories").insert(new Array({ name: name, icon: icon }));
-  if (res.error) {
-    showToast("Ошибка: такая категория уже есть", true);
-  } else {
-    document.getElementById("new-cat-icon").value = "";
-    document.getElementById("new-cat-name").value = "";
-    showToast("Кнопка категории «" + name + "» создана ✦");
-    await loadCatalogFromDB();
-    renderAdminCategories();
-  }
+const client = getSupabase();
+if (!client) return;
+const icon = document.getElementById("new-cat-icon").value.trim() || "✦";
+const name = document.getElementById("new-cat-name").value.trim();
+if (!name) {
+showToast("Введите название категории!", true);
+return;
 }
-
+const res = await client.from("categories").insert(new Array({ name: name, icon: icon }));
+if (res.error) {
+showToast("Ошибка: такая категория уже есть", true);
+} else {
+document.getElementById("new-cat-icon").value = "";
+document.getElementById("new-cat-name").value = "";
+showToast("Кнопка категории «" + name + "» создана ✦");
+await loadCatalogFromDB();
+renderAdminCategories();
+}
+}
 async function deleteCategoryAdmin(catId, catName) {
-  if (!confirm("Удалить кнопку категории «" + catName + "»?")) return;
-  const client = getSupabase();
-  if (!client) return;
-
-  const res = await client.from("categories").delete().eq("id", catId);
-  if (res.error) {
-    showToast("Ошибка удаления категории", true);
-  } else {
-    showToast("Категория удалена ✦");
-    await loadCatalogFromDB();
-    renderAdminCategories();
-  }
+if (!confirm("Удалить кнопку категории «" + catName + "»?")) return;
+const client = getSupabase();
+if (!client) return;
+const res = await client.from("categories").delete().eq("id", catId);
+if (res.error) {
+showToast("Ошибка удаления категории", true);
+} else {
+showToast("Категория удалена ✦");
+await loadCatalogFromDB();
+renderAdminCategories();
 }
-
-
+}
+function renderAdminAuthors() {
+const section = document.getElementById("admin-authors-section");
+const container = document.getElementById("admin-authors-list");
+if (!section || !container) return;
+const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+section.classList.toggle("hidden", !isAdmin);
+if (!isAdmin) return;
+container.innerHTML = "";
+const syncBtn = document.createElement("button");
+syncBtn.className = "btn btn-outline btn-full";
+syncBtn.style.cssText = "margin-bottom: 12px; font-size: 12px;";
+syncBtn.textContent = "↻ Импортировать стартовых авторов в облако";
+syncBtn.onclick = importInitialAuthorsToDB;
+container.appendChild(syncBtn);
+authors.forEach(function (a) {
+const card = document.createElement("div");
+card.className = "order-card";
+const top = document.createElement("div");
+top.style.cssText = "display: flex; gap: 10px; align-items: center; margin-bottom: 10px;";
+const thumb = document.createElement("img");
+thumb.src = a.avatar;
+thumb.style.cssText = "width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #22c55e;";
+const info = document.createElement("div");
+info.style.flex = "1";
+info.innerHTML = "" + a.name + "" + (a.bio || "Без описания") + "";
+top.appendChild(thumb);
+top.appendChild(info);
+const row = document.createElement("div");
+row.className = "admin-row";
+const tgInput = document.createElement("input");
+tgInput.type = "text";
+tgInput.placeholder = "Ссылка на ТГК";
+tgInput.value = a.tg === "#" ? "" : a.tg;
+const saveBtn = document.createElement("button");
+saveBtn.className = "btn btn-primary";
+saveBtn.style.cssText = "padding: 8px 10px; font-size: 12px;";
+saveBtn.textContent = "ОК";
+saveBtn.onclick = function () {
+updateAuthorAdmin(a.id, tgInput.value.trim());
+};
+const delBtn = document.createElement("button");
+delBtn.className = "btn btn-outline";
+delBtn.style.cssText = "padding: 8px 10px; font-size: 12px; border-color: #f43f5e; color: #f43f5e;";
+delBtn.textContent = "🗑️";
+delBtn.onclick = function () {
+deleteAuthorAdmin(a.id, a.name);
+};
+row.appendChild(tgInput);
+row.appendChild(saveBtn);
+row.appendChild(delBtn);
+card.appendChild(top);
+card.appendChild(row);
+container.appendChild(card);
+});
+}
+async function importInitialAuthorsToDB() {
+const client = getSupabase();
+if (!client) return;
+const existingRes = await client.from("authors").select("id");
+const existingIds = existingRes.data
+? existingRes.data.map(function (item) { return item.id; })
+: new Array();
+const missingAuthors = initialDefaultAuthors.filter(function (a) {
+return existingIds.indexOf(a.id) === -1;
+});
+if (missingAuthors.length === 0) {
+showToast("Все стартовые авторы уже в облаке ✦");
+return;
+}
+const rows = missingAuthors.map(function (a) {
+return { id: a.id, name: a.name, avatar: a.avatar, bio: a.bio, tg: a.tg };
+});
+const res = await client.from("authors").insert(rows);
+if (res.error) {
+showToast("Ошибка импорта авторов: " + res.error.message, true);
+} else {
+showToast("Добавлено стартовых авторов: " + rows.length + " шт. ✦");
+await loadCatalogFromDB();
+renderAdminAuthors();
+}
+}
+function openAddAuthorModal() {
+document.getElementById("new-author-name").value = "";
+document.getElementById("new-author-bio").value = "";
+document.getElementById("new-author-tg").value = "";
+document.getElementById("new-author-avatar").value = "";
+document.getElementById("add-author-modal").classList.remove("hidden");
+}
+async function createAuthorAdmin() {
+const sb = getSupabase();
+if (!sb) return;
+const name = document.getElementById("new-author-name").value.trim();
+const bio = document.getElementById("new-author-bio").value.trim();
+let tg = document.getElementById("new-author-tg").value.trim();
+const avatarFile = document.getElementById("new-author-avatar").files.item(0);
+if (!name || !avatarFile) {
+showToast("Укажите имя художника и выберите аватарку!", true);
+return;
+}
+if (tg && tg.indexOf("http") !== 0) {
+tg = "https://" + "t.me/" + tg.replace("@", "");
+}
+try {
+showToast("Загружаем аватарку автора... ⏳");
+const avatarUrl = await uploadStorageFile(avatarFile, "authors", 300);
+const authorId = "author_" + Date.now();
+const res = await sb.from("authors").insert(new Array({
+id: authorId,
+name: name,
+avatar: avatarUrl,
+bio: bio,
+tg: tg || "#"
+}));
+if (res.error) {
+showToast("Ошибка: " + res.error.message, true);
+} else {
+closeModal("add-author-modal");
+showToast("Автор «" + name + "» добавлен ✦");
+await loadCatalogFromDB();
+renderAdminAuthors();
+}
+} catch (err) {
+showToast("Ошибка: " + (err.message || err), true);
+}
+}
+async function updateAuthorAdmin(authorId, newTg) {
+const client = getSupabase();
+if (!client) return;
+let formattedTg = newTg;
+if (formattedTg && formattedTg.indexOf("http") !== 0) {
+formattedTg = "https://" + "t.me/" + formattedTg.replace("@", "");
+}
+const res = await client
+.from("authors")
+.update({ tg: formattedTg || "#" })
+.eq("id", authorId);
+if (res.error) {
+showToast("Ошибка обновления автора", true);
+} else {
+showToast("Ссылка автора обновлена ✦");
+await loadCatalogFromDB();
+renderAdminAuthors();
+}
+}
+async function deleteAuthorAdmin(authorId, name) {
+if (!confirm("Удалить автора «" + name + "» из списка?")) return;
+const client = getSupabase();
+if (!client) return;
+const res = await client.from("authors").delete().eq("id", authorId);
+if (res.error) {
+showToast("Ошибка удаления автора", true);
+} else {
+showToast("Автор удалён ✦");
+await loadCatalogFromDB();
+renderAdminAuthors();
+}
+}
 function renderAdminProducts() {
-  const section = document.getElementById("admin-products-section");
-  const container = document.getElementById("admin-products-list");
-  if (!section || !container) return;
-
-  const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-  section.classList.toggle("hidden", !isAdmin);
-  if (!isAdmin) return;
-
-  container.innerHTML = "";
-
-  const syncBtn = document.createElement("button");
-  syncBtn.className = "btn btn-outline btn-full";
-  syncBtn.style.cssText = "margin-bottom: 12px; font-size: 12px;";
-  syncBtn.textContent = "↻ Импортировать стартовые товары в облако";
-  syncBtn.onclick = importInitialProductsToDB;
-  container.appendChild(syncBtn);
-
-  products.forEach(function (p) {
-    const card = document.createElement("div");
-    card.className = "order-card";
-
-    const top = document.createElement("div");
-    top.style.cssText = "display: flex; gap: 10px; align-items: center; margin-bottom: 10px;";
-
-    const thumb = document.createElement("img");
-    thumb.src = p.image;
-    thumb.style.cssText = "width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0;";
-
-    const info = document.createElement("div");
-    info.style.flex = "1";
-    const photosCount = Array.isArray(p.images) ? p.images.length : 1;
-    info.innerHTML = "<b style='color:#fff; font-size:14px;'>" + p.title + "</b><div style='font-size:12px; color:#9ca3af;'>" + getAuthorName(p.authorId) + " • " + photosCount + " фото</div>";
-
-    top.appendChild(thumb);
-    top.appendChild(info);
-
-    const row = document.createElement("div");
-    row.className = "admin-row";
-
-    const priceInput = document.createElement("input");
-    priceInput.type = "number";
-    priceInput.value = p.price;
-    priceInput.title = "Цена (₽)";
-
-    const statusSelect = document.createElement("select");
-    const stList = new Array("В наличии", "Предзаказ", "Скоро", "Нет в наличии");
-    stList.forEach(function (st) {
-      const opt = document.createElement("option");
-      opt.value = st;
-      opt.textContent = st;
-      if (p.status === st) opt.selected = true;
-      statusSelect.appendChild(opt);
-    });
-
-    const saveBtn = document.createElement("button");
-    saveBtn.className = "btn btn-primary";
-    saveBtn.style.cssText = "padding: 8px 10px; font-size: 12px;";
-    saveBtn.textContent = "ОК";
-    saveBtn.onclick = function () {
-      updateProductAdmin(p.id, parseInt(priceInput.value, 10), statusSelect.value);
-    };
-
-    const delBtn = document.createElement("button");
-    delBtn.className = "btn btn-outline";
-    delBtn.style.cssText = "padding: 8px 10px; font-size: 12px; border-color: #f43f5e; color: #f43f5e;";
-    delBtn.textContent = "🗑️";
-    delBtn.onclick = function () {
-      deleteProductAdmin(p.id, p.title);
-    };
-
-    row.appendChild(priceInput);
-    row.appendChild(statusSelect);
-    row.appendChild(saveBtn);
-    row.appendChild(delBtn);
-
-    card.appendChild(top);
-    card.appendChild(row);
-    container.appendChild(card);
-  });
+const section = document.getElementById("admin-products-section");
+const container = document.getElementById("admin-products-list");
+if (!section || !container) return;
+const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+section.classList.toggle("hidden", !isAdmin);
+if (!isAdmin) return;
+container.innerHTML = "";
+const syncBtn = document.createElement("button");
+syncBtn.className = "btn btn-outline btn-full";
+syncBtn.style.cssText = "margin-bottom: 12px; font-size: 12px;";
+syncBtn.textContent = "↻ Импортировать стартовые товары в облако";
+syncBtn.onclick = importInitialProductsToDB;
+container.appendChild(syncBtn);
+products.forEach(function (p) {
+const card = document.createElement("div");
+card.className = "order-card";
+const top = document.createElement("div");
+top.style.cssText = "display: flex; gap: 10px; align-items: center; margin-bottom: 10px;";
+const thumb = document.createElement("img");
+thumb.src = p.image;
+thumb.style.cssText = "width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0;";
+const info = document.createElement("div");
+info.style.flex = "1";
+const photosCount = Array.isArray(p.images) ? p.images.length : 1;
+info.innerHTML = "" + p.title + "" + getAuthorName(p.authorId) + " • " + photosCount + " фото";
+top.appendChild(thumb);
+top.appendChild(info);
+const row = document.createElement("div");
+row.className = "admin-row";
+const priceInput = document.createElement("input");
+priceInput.type = "number";
+priceInput.value = p.price;
+priceInput.title = "Цена (₽)";
+const statusSelect = document.createElement("select");
+const stList = new Array("В наличии", "Предзаказ", "Скоро", "Нет в наличии");
+stList.forEach(function (st) {
+const opt = document.createElement("option");
+opt.value = st;
+opt.textContent = st;
+if (p.status === st) opt.selected = true;
+statusSelect.appendChild(opt);
+});
+const saveBtn = document.createElement("button");
+saveBtn.className = "btn btn-primary";
+saveBtn.style.cssText = "padding: 8px 10px; font-size: 12px;";
+saveBtn.textContent = "ОК";
+saveBtn.onclick = function () {
+updateProductAdmin(p.id, parseInt(priceInput.value, 10), statusSelect.value);
+};
+const delBtn = document.createElement("button");
+delBtn.className = "btn btn-outline";
+delBtn.style.cssText = "padding: 8px 10px; font-size: 12px; border-color: #f43f5e; color: #f43f5e;";
+delBtn.textContent = "🗑️";
+delBtn.onclick = function () {
+deleteProductAdmin(p.id, p.title);
+};
+row.appendChild(priceInput);
+row.appendChild(statusSelect);
+row.appendChild(saveBtn);
+row.appendChild(delBtn);
+card.appendChild(top);
+card.appendChild(row);
+container.appendChild(card);
+});
 }
-
 async function importInitialProductsToDB() {
-  const client = getSupabase();
-  if (!client) return;
-
-  const existingRes = await client.from("products").select("title");
-  const existingTitles = existingRes.data
-    ? existingRes.data.map(function (item) { return item.title; })
-    : new Array();
-
-  const missingProducts = initialDefaultProducts.filter(function (p) {
-    return existingTitles.indexOf(p.title) === -1;
-  });
-
-  if (missingProducts.length === 0) {
-    showToast("Все стартовые товары уже в облаке ✦");
-    return;
-  }
-
-  const rows = missingProducts.map(function (p) {
-    return {
-      title: p.title,
-      author_id: p.authorId,
-      fandom: p.fandom,
-      category: p.category,
-      material: p.material,
-      price: p.price,
-      status: p.status,
-      image: p.image,
-      images: new Array(p.image),
-      description: p.description
-    };
-  });
-
-  const res = await client.from("products").insert(rows);
-  if (res.error) {
-    showToast("Ошибка импорта: " + res.error.message, true);
-  } else {
-    showToast("Добавлено стартовых товаров: " + rows.length + " шт. ✦");
-    await loadCatalogFromDB();
-    renderAdminProducts();
-  }
+const client = getSupabase();
+if (!client) return;
+const existingRes = await client.from("products").select("title");
+const existingTitles = existingRes.data
+? existingRes.data.map(function (item) { return item.title; })
+: new Array();
+const missingProducts = initialDefaultProducts.filter(function (p) {
+return existingTitles.indexOf(p.title) === -1;
+});
+if (missingProducts.length === 0) {
+showToast("Все стартовые товары уже в облаке ✦");
+return;
 }
-
-
+const rows = missingProducts.map(function (p) {
+return {
+title: p.title,
+author_id: p.authorId,
+fandom: p.fandom,
+category: p.category,
+material: p.material,
+price: p.price,
+status: p.status,
+image: p.image,
+images: new Array(p.image),
+description: p.description
+};
+});
+const res = await client.from("products").insert(rows);
+if (res.error) {
+showToast("Ошибка импорта: " + res.error.message, true);
+} else {
+showToast("Добавлено стартовых товаров: " + rows.length + " шт. ✦");
+await loadCatalogFromDB();
+renderAdminProducts();
+}
+}
 function openAddProductModal() {
-  const catSelect = document.getElementById("new-prod-category");
+const authorSelect = document.getElementById("new-prod-author");
+authorSelect.innerHTML = "";
+authors.forEach(function (a) {
+const opt = document.createElement("option");
+opt.value = a.id;
+opt.textContent = a.name;
+authorSelect.appendChild(opt);
+});
+const catSelect = document.getElementById("new-prod-category");
+if (catSelect) {
 catSelect.innerHTML = "";
 storeCategories.forEach(function (c) {
-  const opt = document.createElement("option");
-  opt.value = c.name;
-  opt.textContent = (c.icon || "✦") + " " + c.name;
-  catSelect.appendChild(opt);
+const opt = document.createElement("option");
+opt.value = c.name;
+opt.textContent = (c.icon || "✦") + " " + c.name;
+catSelect.appendChild(opt);
 });
-  const authorSelect = document.getElementById("new-prod-author");
-  authorSelect.innerHTML = "";
-  authors.forEach(function (a) {
-    const opt = document.createElement("option");
-    opt.value = a.id;
-    opt.textContent = a.name;
-    authorSelect.appendChild(opt);
-  });
-  document.getElementById("new-prod-title").value = "";
-  document.getElementById("new-prod-fandom").value = "";
-  document.getElementById("new-prod-category").value = "";
-  document.getElementById("new-prod-material").value = "";
-  document.getElementById("new-prod-price").value = "";
-  document.getElementById("new-prod-desc").value = "";
-  document.getElementById("new-prod-image").value = "";
-  document.getElementById("add-product-modal").classList.remove("hidden");
 }
-
+document.getElementById("new-prod-title").value = "";
+document.getElementById("new-prod-fandom").value = "";
+document.getElementById("new-prod-material").value = "";
+document.getElementById("new-prod-price").value = "";
+document.getElementById("new-prod-desc").value = "";
+document.getElementById("new-prod-image").value = "";
+document.getElementById("add-product-modal").classList.remove("hidden");
+}
 async function createNewProduct() {
-  const client = getSupabase();
-  if (!client) return;
-
-  const title = document.getElementById("new-prod-title").value.trim();
-  const authorId = document.getElementById("new-prod-author").value;
-  const fandom = document.getElementById("new-prod-fandom").value.trim();
-  const category = document.getElementById("new-prod-category").value.trim();
-  const material = document.getElementById("new-prod-material").value.trim();
-  const price = parseInt(document.getElementById("new-prod-price").value, 10);
-  const status = document.getElementById("new-prod-status").value;
-  const desc = document.getElementById("new-prod-desc").value.trim();
-  const filesList = document.getElementById("new-prod-image").files;
-
-  if (!title || !fandom || !category || !material || !price || !filesList || filesList.length === 0) {
-    showToast("Заполните все обязательные поля и выберите хотя бы 1 фото!", true);
-    return;
-  }
-
-  try {
-    showToast("Загружаем фото (" + filesList.length + " шт.)... ⏳");
-    const uploadedUrls = new Array();
-
-    for (let i = 0; i < filesList.length; i++) {
-      const url = await uploadProfileImage(filesList.item(i), "products", 750);
-      uploadedUrls.push(url);
-    }
-
-    const res = await client.from("products").insert(new Array({
-      title: title,
-      author_id: authorId,
-      fandom: fandom,
-      category: category,
-      material: material,
-      price: price,
-      status: status,
-      image: uploadedUrls.at(0),
-      images: uploadedUrls,
-      description: desc
-    }));
-
-    if (res.error) {
-      showToast("Ошибка: " + res.error.message, true);
-    } else {
-      closeModal("add-product-modal");
-      showToast("Товар «" + title + "» добавлен (" + uploadedUrls.length + " фото) ✦");
-      await loadCatalogFromDB();
-      renderAdminProducts();
-    }
-  } catch (err) {
-    showToast("Ошибка загрузки фото товара", true);
-  }
+const sb = getSupabase();
+if (!sb) return;
+const title = document.getElementById("new-prod-title").value.trim();
+const authorId = document.getElementById("new-prod-author").value;
+const fandom = document.getElementById("new-prod-fandom").value.trim();
+const category = document.getElementById("new-prod-category").value.trim();
+const material = document.getElementById("new-prod-material").value.trim();
+const price = parseInt(document.getElementById("new-prod-price").value, 10);
+const status = document.getElementById("new-prod-status").value;
+const desc = document.getElementById("new-prod-desc").value.trim();
+const filesList = document.getElementById("new-prod-image").files;
+if (!title || !fandom || !category || !material || !price || !filesList || filesList.length === 0) {
+showToast("Заполните все обязательные поля и выберите хотя бы 1 фото!", true);
+return;
 }
-
+try {
+showToast("Загружаем фото (" + filesList.length + " шт.)... ⏳");
+const uploadedUrls = new Array();
+for (let i = 0; i < filesList.length; i++) {
+const url = await uploadStorageFile(filesList.item(i), "products", 750);
+uploadedUrls.push(url);
+}
+const res = await sb.from("products").insert(new Array({
+title: title,
+author_id: authorId,
+fandom: fandom,
+category: category,
+material: material,
+price: price,
+status: status,
+image: uploadedUrls.at(0),
+images: uploadedUrls,
+description: desc
+}));
+if (res.error) {
+showToast("Ошибка: " + res.error.message, true);
+} else {
+closeModal("add-product-modal");
+showToast("Товар «" + title + "» добавлен (" + uploadedUrls.length + " фото) ✦");
+await loadCatalogFromDB();
+renderAdminProducts();
+}
+} catch (err) {
+showToast("Ошибка загрузки фото: " + (err.message || err), true);
+}
+}
 async function updateProductAdmin(prodId, newPrice, newStatus) {
-  const client = getSupabase();
-  if (!client || !newPrice) return;
-
-  const res = await client
-    .from("products")
-    .update({ price: newPrice, status: newStatus })
-    .eq("id", prodId);
-
-  if (res.error) {
-    showToast("Ошибка обновления товара", true);
-  } else {
-    showToast("Товар обновлён ✦");
-    await loadCatalogFromDB();
-    renderAdminProducts();
-  }
+const client = getSupabase();
+if (!client || !newPrice) return;
+const res = await client
+.from("products")
+.update({ price: newPrice, status: newStatus })
+.eq("id", prodId);
+if (res.error) {
+showToast("Ошибка обновления товара", true);
+} else {
+showToast("Товар обновлён ✦");
+await loadCatalogFromDB();
+renderAdminProducts();
 }
-
+}
 async function deleteProductAdmin(prodId, title) {
-  if (!confirm("Удалить товар «" + title + "» из магазина?")) return;
-  const client = getSupabase();
-  if (!client) return;
-
-  const res = await client.from("products").delete().eq("id", prodId);
-  if (res.error) {
-    showToast("Ошибка удаления товара", true);
-  } else {
-    showToast("Товар удалён ✦");
-    await loadCatalogFromDB();
-    renderAdminProducts();
-  }
+if (!confirm("Удалить товар «" + title + "» из магазина?")) return;
+const client = getSupabase();
+if (!client) return;
+const res = await client.from("products").delete().eq("id", prodId);
+if (res.error) {
+showToast("Ошибка удаления товара", true);
+} else {
+showToast("Товар удалён ✦");
+await loadCatalogFromDB();
+renderAdminProducts();
+}
 }
