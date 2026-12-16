@@ -555,6 +555,11 @@ function renderProducts(list, containerId) {
     img.alt = item.title;
     img.onerror = function () {
       this.src = "https://" + "via.placeholder.com/300x300/132a1c/22c55e?text=MCYT.store";
+      img.style.cursor = "zoom-in";
+      img.onclick = function (e) {
+      e.stopPropagation();
+      openLightbox(img.src);
+  };
     };
 
     const tag = document.createElement("span");
@@ -997,6 +1002,10 @@ body.appendChild(priceEl);
 body.appendChild(metaEl);
 body.appendChild(descEl);
 body.appendChild(actionsRow);
+const reviewsWrap = document.createElement("div");
+reviewsWrap.id = "modal-reviews-container";
+body.appendChild(reviewsWrap);
+loadProductReviews(p.id);
 document.getElementById("product-modal").classList.remove("hidden");
 }
 function shareProduct(product) {
@@ -1180,6 +1189,7 @@ resetFilterDropdowns();
 initFilters();
 renderAuthors();
 renderProducts(products, "products-grid");
+loadGlobalReviews();
 renderFavorites();
 renderCart();
 updateBadges();
@@ -1648,5 +1658,392 @@ showToast("Ошибка удаления товара", true);
 showToast("Товар удалён ✦");
 await loadCatalogFromDB();
 renderAdminProducts();
+}
+}
+// === ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО С ЗУМОМ ===
+let currentLightboxZoom = 1;
+
+function openLightbox(src) {
+  const lb = document.getElementById("image-lightbox");
+  const img = document.getElementById("lightbox-img");
+  if (!lb || !img) return;
+
+  currentLightboxZoom = 1;
+  img.src = src;
+  img.style.transform = "scale(1)";
+  img.style.cursor = "zoom-in";
+  document.getElementById("lightbox-zoom-label").textContent = "100%";
+
+  img.onclick = function (e) {
+    e.stopPropagation();
+    if (currentLightboxZoom === 1) {
+      setLightboxZoom(2);
+    } else {
+      setLightboxZoom(1);
+    }
+  };
+
+  lb.classList.remove("hidden");
+}
+
+function setLightboxZoom(val) {
+  currentLightboxZoom = Math.min(Math.max(val, 1), 3.4);
+  const img = document.getElementById("lightbox-img");
+  const label = document.getElementById("lightbox-zoom-label");
+  if (img) {
+    img.style.transform = "scale(" + currentLightboxZoom.toFixed(1) + ")";
+    img.style.cursor = currentLightboxZoom > 1 ? "zoom-out" : "zoom-in";
+  }
+  if (label) {
+    label.textContent = Math.round(currentLightboxZoom * 100) + "%";
+  }
+}
+
+function changeLightboxZoom(delta) {
+  setLightboxZoom(currentLightboxZoom + delta);
+}
+
+function closeLightbox(e) {
+  if (e.target.id === "image-lightbox" || e.target.id === "lightbox-stage") {
+    forceCloseLightbox();
+  }
+}
+
+function forceCloseLightbox() {
+  const lb = document.getElementById("image-lightbox");
+  if (lb) lb.classList.add("hidden");
+}
+
+// === ОТЗЫВЫ ПОКУПАТЕЛЕЙ (КАРУСЕЛЬ + ПРОВЕРКА ПОКУПКИ) ===
+let selectedReviewRating = 5;
+
+function renderReviewsCarousel(container, reviewsList, showProductTitle, reloadProductId) {
+  container.innerHTML = "";
+  let idx = 0;
+
+  const wrap = document.createElement("div");
+  wrap.className = "reviews-carousel";
+
+  const slot = document.createElement("div");
+  wrap.appendChild(slot);
+
+  function showSlide(newIdx) {
+    idx = (newIdx + reviewsList.length) % reviewsList.length;
+    slot.innerHTML = "";
+    const rev = reviewsList.at(idx);
+    let pTitle = null;
+    if (showProductTitle) {
+      const prod = products.find(function (p) { return p.id === rev.product_id; });
+      pTitle = prod ? prod.title : "Мерч MCYT.store";
+    }
+    slot.appendChild(buildReviewCard(rev, pTitle, reloadProductId));
+    if (counterEl) {
+      counterEl.textContent = (idx + 1) + " из " + reviewsList.length;
+    }
+  }
+
+  let counterEl = null;
+  if (reviewsList.length > 1) {
+    const controls = document.createElement("div");
+    controls.className = "reviews-carousel-controls";
+
+    const prevBtn = document.createElement("button");
+    prevBtn.className = "rev-nav-btn";
+    prevBtn.textContent = "‹ Назад";
+    prevBtn.onclick = function () { showSlide(idx - 1); };
+
+    counterEl = document.createElement("span");
+    counterEl.className = "rev-counter";
+
+    const nextBtn = document.createElement("button");
+    nextBtn.className = "rev-nav-btn";
+    nextBtn.textContent = "Вперёд ›";
+    nextBtn.onclick = function () { showSlide(idx + 1); };
+
+    controls.appendChild(prevBtn);
+    controls.appendChild(counterEl);
+    controls.appendChild(nextBtn);
+    wrap.appendChild(controls);
+  }
+
+  container.appendChild(wrap);
+  showSlide(0);
+}
+
+async function loadGlobalReviews() {
+  const container = document.getElementById("global-reviews-list");
+  if (!container) return;
+  const client = getSupabase();
+  if (!client) return;
+
+  const res = await client
+    .from("reviews")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(15);
+
+  container.innerHTML = "";
+
+  if (res.error || !res.data || res.data.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "Отзывов пока нет — станьте первым в карточке любого товара ✦";
+    container.appendChild(empty);
+    return;
+  }
+
+  renderReviewsCarousel(container, res.data, true, null);
+}
+
+async function checkUserBoughtProduct(productId) {
+  if (!currentUser) return false;
+  if (currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+    return true;
+  }
+
+  const client = getSupabase();
+  if (!client) return false;
+
+  const res = await client
+    .from("orders")
+    .select("items, status")
+    .eq("user_id", currentUser.id);
+
+  if (res.error || !res.data) return false;
+
+  return res.data.some(function (order) {
+    if (order.status === "Отменено") return false;
+    const arr = Array.isArray(order.items) ? order.items : new Array();
+    return arr.some(function (it) { return it.id === productId; });
+  });
+}
+
+async function loadProductReviews(productId) {
+  const container = document.getElementById("modal-reviews-container");
+  if (!container) return;
+  const client = getSupabase();
+  if (!client) return;
+
+  container.innerHTML = "";
+
+  const box = document.createElement("div");
+  box.className = "review-form-box";
+
+  const title = document.createElement("h4");
+  title.style.cssText = "color: #fff; font-size: 16px; margin-bottom: 10px;";
+  title.textContent = "Отзывы о товаре ⭐";
+  box.appendChild(title);
+
+  const listDiv = document.createElement("div");
+  box.appendChild(listDiv);
+
+  const res = await client
+    .from("reviews")
+    .select("*")
+    .eq("product_id", productId)
+    .order("created_at", { ascending: false });
+
+  if (!res.error && res.data && res.data.length > 0) {
+    renderReviewsCarousel(listDiv, res.data, false, productId);
+  } else {
+    const empty = document.createElement("div");
+    empty.style.cssText = "font-size: 13px; color: #9ca3af; margin-bottom: 10px;";
+    empty.textContent = "Пока нет отзывов на этот товар.";
+    listDiv.appendChild(empty);
+  }
+
+  if (currentUser) {
+    const canReview = await checkUserBoughtProduct(productId);
+
+    if (canReview) {
+      selectedReviewRating = 5;
+      const form = document.createElement("div");
+      form.style.marginTop = "14px";
+
+      const lbl = document.createElement("label");
+      lbl.style.cssText = "font-size: 12px; color: #9ca3af; display: block;";
+      lbl.textContent = "Ваша оценка:";
+      form.appendChild(lbl);
+
+      const picker = document.createElement("div");
+      picker.className = "star-picker";
+      const starBtns = new Array();
+
+      for (let i = 1; i <= 5; i++) {
+        const sBtn = document.createElement("button");
+        sBtn.type = "button";
+        sBtn.className = "star-btn active";
+        sBtn.textContent = "★";
+        sBtn.onclick = function () {
+          selectedReviewRating = i;
+          starBtns.forEach(function (b, idx) {
+            b.classList.toggle("active", idx < i);
+          });
+        };
+        picker.appendChild(sBtn);
+        starBtns.push(sBtn);
+      }
+      form.appendChild(picker);
+
+      const textInput = document.createElement("input");
+      textInput.type = "text";
+      textInput.id = "rev-comment-input";
+      textInput.placeholder = "Поделитесь впечатлениями о качестве...";
+      textInput.style.cssText = "width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #2a3441; background: #0e1217; color: #fff; font-size: 14px; margin-bottom: 8px;";
+      form.appendChild(textInput);
+
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.id = "rev-photo-input";
+      fileInput.accept = "image/*";
+      fileInput.className = "file-input";
+      fileInput.style.marginBottom = "10px";
+      form.appendChild(fileInput);
+
+      const sendBtn = document.createElement("button");
+      sendBtn.className = "btn btn-primary btn-full";
+      sendBtn.textContent = "Оставить отзыв";
+      sendBtn.onclick = function () { submitProductReview(productId); };
+      form.appendChild(sendBtn);
+
+      box.appendChild(form);
+    } else {
+      const buyHint = document.createElement("div");
+      buyHint.style.cssText = "font-size: 12px; color: #9ca3af; margin-top: 12px; background: #0e1217; padding: 10px 12px; border-radius: 12px; border: 1px solid #222a35;";
+      buyHint.textContent = "Оставлять отзывы могут только покупатели, оформившие заказ на этот товар ✦";
+      box.appendChild(buyHint);
+    }
+  } else {
+    const loginHint = document.createElement("div");
+    loginHint.style.cssText = "font-size: 12px; color: #9ca3af; margin-top: 10px;";
+    loginHint.innerHTML = "Чтобы оставить отзыв, <a href='javascript:void(0)' onclick=\"closeModal('product-modal'); switchTab('profile');\" style='color:#22c55e;'>войдите в профиль</a>.";
+    box.appendChild(loginHint);
+  }
+
+  container.appendChild(box);
+}
+
+function buildReviewCard(rev, productTitle, reloadProductId) {
+  const card = document.createElement("div");
+  card.className = "review-card";
+
+  const header = document.createElement("div");
+  header.className = "review-header";
+
+  const userBox = document.createElement("div");
+  userBox.className = "review-user";
+
+  if (rev.user_avatar) {
+    const img = document.createElement("img");
+    img.className = "review-avatar";
+    img.src = rev.user_avatar;
+    userBox.appendChild(img);
+  } else {
+    const ph = document.createElement("div");
+    ph.className = "review-avatar";
+    ph.textContent = (rev.user_name || "U").charAt(0).toUpperCase();
+    userBox.appendChild(ph);
+  }
+
+  const nameWrap = document.createElement("div");
+  const nameEl = document.createElement("div");
+  nameEl.style.cssText = "font-weight: 700; font-size: 13px; color: #fff;";
+  nameEl.textContent = rev.user_name;
+  nameWrap.appendChild(nameEl);
+
+  if (productTitle) {
+    const prodTag = document.createElement("div");
+    prodTag.style.cssText = "font-size: 11px; color: #22c55e;";
+    prodTag.textContent = "Товар: " + productTitle;
+    nameWrap.appendChild(prodTag);
+  }
+
+  userBox.appendChild(nameWrap);
+
+  const rightBox = document.createElement("div");
+  rightBox.style.cssText = "display: flex; align-items: center; gap: 8px;";
+
+  const stars = document.createElement("div");
+  stars.className = "review-stars";
+  stars.textContent = "★".repeat(rev.rating) + "☆".repeat(5 - rev.rating);
+  rightBox.appendChild(stars);
+const isAdmin = currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+const isOwner = currentUser && currentUser.id === rev.user_id;
+if (isAdmin || isOwner) {
+const delBtn = document.createElement("button");
+delBtn.style.cssText = "background: none; border: none; color: #f43f5e; cursor: pointer; font-size: 13px;";
+delBtn.title = "Удалить отзыв";
+delBtn.textContent = "🗑️";
+delBtn.onclick = function () { deleteReview(rev.id, reloadProductId); };
+rightBox.appendChild(delBtn);
+}
+header.appendChild(userBox);
+header.appendChild(rightBox);
+const textEl = document.createElement("div");
+textEl.className = "review-text";
+textEl.textContent = rev.comment;
+card.appendChild(header);
+card.appendChild(textEl);
+if (rev.photo) {
+const photoImg = document.createElement("img");
+photoImg.className = "review-photo";
+photoImg.src = rev.photo;
+photoImg.style.cursor = "zoom-in";
+photoImg.onclick = function () { openLightbox(rev.photo); };
+card.appendChild(photoImg);
+}
+return card;
+}
+async function submitProductReview(productId) {
+const client = getSupabase();
+if (!client || !currentUser) return;
+const comment = document.getElementById("rev-comment-input").value.trim();
+const photoFile = document.getElementById("rev-photo-input").files.item(0);
+if (!comment) {
+showToast("Напишите текст отзыва!", true);
+return;
+}
+const meta = currentUser.user_metadata || {};
+const userTg = meta.tg_username || "";
+const defaultNick = userTg ? userTg.replace("@", "") : currentUser.email.split("@").at(0);
+const userName = meta.nickname || defaultNick;
+const userAvatar = meta.avatar || "";
+try {
+let photoUrl = "";
+if (photoFile) {
+showToast("Загружаем фото к отзыву... ⏳");
+photoUrl = await uploadStorageFile(photoFile, "reviews", 600);
+}
+const res = await client.from("reviews").insert(new Array({
+product_id: productId,
+user_id: currentUser.id,
+user_name: userName,
+user_avatar: userAvatar,
+rating: selectedReviewRating,
+comment: comment,
+photo: photoUrl
+}));
+if (res.error) {
+showToast("Ошибка: " + res.error.message, true);
+} else {
+showToast("Спасибо за отзыв! ✦");
+loadProductReviews(productId);
+loadGlobalReviews();
+}
+} catch (err) {
+showToast("Ошибка отправки отзыва", true);
+}
+}
+async function deleteReview(reviewId, reloadProductId) {
+if (!confirm("Удалить этот отзыв?")) return;
+const client = getSupabase();
+if (!client) return;
+const res = await client.from("reviews").delete().eq("id", reviewId);
+if (res.error) {
+showToast("Ошибка удаления отзыва", true);
+} else {
+showToast("Отзыв удалён ✦");
+if (reloadProductId) loadProductReviews(reloadProductId);
+loadGlobalReviews();
 }
 }

@@ -1253,3 +1253,185 @@ css
   background-color: #22c55e;
   transform: scale(1.25);
 }
+/* === ОТЗЫВЫ И ЗВЁЗДЫ === */
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-card {
+  background-color: #151b23;
+  border: 1px solid #222a35;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.review-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #22c55e;
+  background-color: #0e1217;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #22c55e;
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.review-stars {
+  color: #fbbf24;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.review-text {
+  font-size: 13px;
+  color: #e5e7eb;
+  line-height: 1.45;
+}
+
+.review-photo {
+  margin-top: 10px;
+  max-width: 140px;
+  max-height: 140px;
+  border-radius: 10px;
+  border: 1px solid #2a3441;
+  object-fit: cover;
+  display: block;
+}
+
+.review-form-box {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #222a35;
+}
+
+.star-picker {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+
+.star-btn {
+  background: #0e1217;
+  border: 1px solid #2a3441;
+  color: #6b7280;
+  font-size: 20px;
+  border-radius: 10px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.star-btn.active {
+  color: #fbbf24;
+  border-color: #fbbf24;
+}
+/* === КАРУСЕЛЬ ОТЗЫВОВ === */
+.reviews-carousel {
+  position: relative;
+}
+
+.reviews-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.rev-nav-btn {
+  background-color: #151b23;
+  border: 1px solid #2a3441;
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.rev-nav-btn:hover {
+  border-color: #22c55e;
+  color: #22c55e;
+}
+
+.rev-counter {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* === ПОЛНОЭКРАННЫЙ ПРОСМОТР ФОТО (ЗУМ) === */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background-color: rgba(8, 11, 15, 0.94);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+}
+
+.lightbox-toolbar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: rgba(21, 27, 35, 0.9);
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1px solid #2a3441;
+}
+
+.lightbox-btn {
+  background-color: #0e1217;
+  border: 1px solid #2a3441;
+  color: #ffffff;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lightbox-stage {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lightbox-stage img {
+  max-width: 92vw;
+  max-height: 84vh;
+  border-radius: 14px;
+  transition: transform 0.2s ease;
+  transform-origin: center center;
+  cursor: zoom-in;
+}

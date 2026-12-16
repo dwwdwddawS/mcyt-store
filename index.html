@@ -105,6 +105,14 @@
 
       <div class="products-grid" id="products-grid"></div>
 
+        <!-- Отзывы покупателей -->
+      <section class="reviews-section" id="reviews-section">
+        <div class="section-header" style="margin-top: 26px;">
+          <h2>Отзывы покупателей ⭐</h2>
+        </div>
+        <div class="reviews-list" id="global-reviews-list"></div>
+      </section>
+
       <!-- Полезная информация (FAQ) -->
       <section class="faq-section" id="faq-section">
         <div class="section-header" style="margin-top: 26px;">
@@ -453,6 +461,19 @@
       </div>
 
       <button class="btn btn-primary btn-full" onclick="createAuthorAdmin()">Добавить автора</button>
+    </div>
+  </div>
+
+   <!-- Полноэкранный просмотр фото с зумом -->
+  <div class="lightbox hidden" id="image-lightbox" onclick="closeLightbox(event)">
+    <div class="lightbox-toolbar" onclick="event.stopPropagation()">
+      <button class="lightbox-btn" onclick="changeLightboxZoom(-0.4)" title="Отдалить">−</button>
+      <span id="lightbox-zoom-label" style="font-size: 12px; color: #fff; min-width: 42px; text-align: center;">100%</span>
+      <button class="lightbox-btn" onclick="changeLightboxZoom(0.4)" title="Приблизить">+</button>
+      <button class="lightbox-btn" style="border-color: #f43f5e; color: #f43f5e;" onclick="forceCloseLightbox()">✕</button>
+    </div>
+    <div class="lightbox-stage" id="lightbox-stage">
+      <img id="lightbox-img" src="" alt="Просмотр">
     </div>
   </div>
 
