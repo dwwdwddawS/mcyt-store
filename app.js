@@ -1,6 +1,6 @@
 // === НАСТРОЙКИ TELEGRAM И SUPABASE ===
-const TG_BOT_TOKEN = "9297202035:AAG9dNnWbnDEh3RiNigGGDaWBKZwFZVRwPE";
-const TG_CHAT_ID = "5255520067";
+const TG_BOT_TOKEN = "9039429467:AAHMsE_Vg_5eIemda1OjkaFgMC5MMENeYxs";
+const TG_CHAT_ID = "7813898392";
 
 const SUPABASE_URL = "https://" + "momorpbzfcafsaxomcuk.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1vbW9ycGJ6ZmNhZnNheG9tY3VrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMTYwNTIsImV4cCI6MjExMjg5MjA1Mn0.W18S02KNfMxtmYf7wpKLSnkvqDCaCOBb4J1CqIooOk4";
