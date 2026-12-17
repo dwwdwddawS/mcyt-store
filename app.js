@@ -775,14 +775,29 @@ function goToFaq() {
 }
 
 let toastTimer;
+let toastHideTimer;
+
 function showToast(text, isError) {
   const toast = document.getElementById("toast");
   if (!toast) return;
-  toast.textContent = text;
-  toast.className = isError ? "toast error" : "toast";
+
   clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+
+  toast.textContent = text;
+  toast.className = isError ? "toast error toast-hide" : "toast toast-hide";
+
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      toast.classList.remove("toast-hide");
+    });
+  });
+
   toastTimer = setTimeout(function () {
-    toast.classList.add("hidden");
+    toast.classList.add("toast-hide");
+    toastHideTimer = setTimeout(function () {
+      toast.classList.add("hidden");
+    }, 260);
   }, 2800);
 }
 

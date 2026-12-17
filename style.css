@@ -1156,26 +1156,40 @@ font-weight: 700;
 font-size: 18px;
 }
 .toast {
-position: fixed;
-bottom: 78px;
-left: 50%;
-transform: translateX(-50%);
-z-index: 300;
-background-color: #132a1c;
-border: 1px solid #22c55e;
-color: #ffffff;
-padding: 10px 16px;
-border-radius: 14px;
-font-size: 13px;
-font-weight: 600;
-box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-white-space: nowrap;
+  position: fixed;
+  bottom: 82px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  z-index: 300;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  background-color: rgba(19, 42, 28, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid #22c55e;
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  opacity: 1;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
 }
+
+.toast.toast-hide {
+  opacity: 0;
+  transform: translateX(-50%) translateY(12px);
+}
+
 .toast.error {
-background-color: #2a1218;
-border-color: #f43f5e;
-color: #fda4af;
+  background-color: rgba(42, 18, 24, 0.96);
+  border-color: #f43f5e;
+  color: #fda4af;
 }
+
 /* === ПРОКРУТКА КАТЕГОРИЙ СТРЕЛКАМИ === */
 .categories-wrapper {
   display: flex;
