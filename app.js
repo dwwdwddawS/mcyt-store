@@ -42,9 +42,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 function initConfig() {
   document.getElementById("store-name").textContent = storeConfig.name;
-  document.getElementById("link-tg").href = storeConfig.tgChannel;
-  document.getElementById("link-support").href = storeConfig.supportLink;
 }
+
 
 function checkUrlItem() {
   const params = new URLSearchParams(window.location.search);
