@@ -1308,6 +1308,13 @@ btn.onclick = function () { selectCategoryChip(cat.name); };
 container.appendChild(btn);
 });
 }
+function scrollCategories(offset) {
+  const container = document.getElementById("quick-categories");
+  if (container) {
+    container.scrollBy({ left: offset, behavior: "smooth" });
+  }
+}
+
 function selectCategoryChip(category) {
 document.querySelectorAll(".chip").forEach(function (c) {
 c.classList.toggle("active", c.dataset.category === category);

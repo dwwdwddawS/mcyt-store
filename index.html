@@ -42,11 +42,12 @@
         <a href="#catalog-section" class="btn btn-primary">Смотреть каталог</a>
       </section>
 
-      <section class="quick-categories" id="quick-categories">
-        <button class="chip active" data-category="all">✨ Весь мерч</button>
-        <button class="chip" data-category="Брелок">🔑 Брелоки</button>
-        <button class="chip" data-category="Значок">📌 Значки</button>
-      </section>
+      <div class="categories-wrapper">
+        <button class="cat-scroll-btn" onclick="scrollCategories(-150)" title="Назад">‹</button>
+        <section class="quick-categories" id="quick-categories"></section>
+        <button class="cat-scroll-btn" onclick="scrollCategories(150)" title="Вперёд">›</button>
+      </div>
+
 
       <div class="info-card">
         <strong>Как работает предзаказ и доставка</strong>
