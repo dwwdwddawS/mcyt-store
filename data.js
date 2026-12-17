@@ -1,8 +1,8 @@
 const storeConfig = {
   name: "MCYT.store",
-  tgChannel: "https://t.me",
-  supportLink: "https://t.me",
-  instructionText: "Выберите понравившиеся товары, добавьте их в корзину, укажите ваш @username в Telegram и отправьте заявку. Автор или менеджер свяжется с вами в личных сообщениях для уточнения доставки и оплаты."
+  tgChannel: "https://t.me" + "mcyt_merch",
+  supportLink: "https://t.me" + "mcytmerch_dm",
+  instructionText: "Выберите понравившиеся товары, добавьте их в корзину, укажите ваш @username в Telegram и отправьте заявку. Автор или менеджер свяжется с вами для подтверждения и оплаты."
 };
 
 const authors = [
